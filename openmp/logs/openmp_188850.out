@@ -1,0 +1,35 @@
+==========================================
+SLURM_CLUSTER_NAME = paramrudra
+SLURM_ARRAY_JOB_ID = 
+SLURM_ARRAY_TASK_ID = 
+SLURM_ARRAY_TASK_COUNT = 
+SLURM_ARRAY_TASK_MAX = 
+SLURM_ARRAY_TASK_MIN = 
+SLURM_JOB_ACCOUNT = cdac
+SLURM_JOB_ID = 188850
+SLURM_JOB_NAME = openmp
+SLURM_JOB_NODELIST = rdcn20
+SLURM_JOB_USER = appsupport
+SLURM_JOB_UID = 55019
+SLURM_JOB_PARTITION = cpu
+SLURM_TASK_PID = 674038
+SLURM_SUBMIT_DIR = /home/appsupport/rAbhishek/openmp
+SLURM_CPUS_ON_NODE = 40
+SLURM_NTASKS = 1
+SLURM_TASK_PID = 674038
+==========================================
+==================================
+OpenMP Job Information
+==================================
+Job ID       : 188850
+Node         : rdcn20
+CPUs         : 40
+Threads      : 10
+Executable   : bin/matrix_addition
+==================================
+Serial Result   = 2.00
+Parallel Result = 2.00
+Serial Time   = 0.002820 seconds
+Parallel Time = 0.001184 seconds
+Speedup = 2.382569
+Job completed successfully.

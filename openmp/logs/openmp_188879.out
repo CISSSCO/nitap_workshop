@@ -1,0 +1,25 @@
+==========================================
+SLURM_CLUSTER_NAME = paramrudra
+SLURM_ARRAY_JOB_ID = 
+SLURM_ARRAY_TASK_ID = 
+SLURM_ARRAY_TASK_COUNT = 
+SLURM_ARRAY_TASK_MAX = 
+SLURM_ARRAY_TASK_MIN = 
+SLURM_JOB_ACCOUNT = cdac
+SLURM_JOB_ID = 188879
+SLURM_JOB_NAME = openmp
+SLURM_JOB_NODELIST = rdcn25
+SLURM_JOB_USER = appsupport
+SLURM_JOB_UID = 55019
+SLURM_JOB_PARTITION = cpu
+SLURM_TASK_PID = 2347581
+SLURM_SUBMIT_DIR = /home/appsupport/rAbhishek/openmp
+SLURM_CPUS_ON_NODE = 20
+SLURM_NTASKS = 1
+SLURM_TASK_PID = 2347581
+==========================================
+Matrix addition: Thread 0
+Data analysis: Thread 7
+Matrix multiplication: Thread 6
+Array processing: Thread 4
+Job completed successfully.

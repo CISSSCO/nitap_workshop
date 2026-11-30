@@ -1,0 +1,37 @@
+==========================================
+SLURM_CLUSTER_NAME = paramrudra
+SLURM_ARRAY_JOB_ID = 
+SLURM_ARRAY_TASK_ID = 
+SLURM_ARRAY_TASK_COUNT = 
+SLURM_ARRAY_TASK_MAX = 
+SLURM_ARRAY_TASK_MIN = 
+SLURM_JOB_ACCOUNT = cdac
+SLURM_JOB_ID = 188892
+SLURM_JOB_NAME = openmp
+SLURM_JOB_NODELIST = rdcn20
+SLURM_JOB_USER = appsupport
+SLURM_JOB_UID = 55019
+SLURM_JOB_PARTITION = cpu
+SLURM_TASK_PID = 682409
+SLURM_SUBMIT_DIR = /home/appsupport/rAbhishek/openmp
+SLURM_CPUS_ON_NODE = 20
+SLURM_NTASKS = 1
+SLURM_TASK_PID = 682409
+==========================================
+Iteration 0 executed by thread 0
+Iteration 8 executed by thread 8
+Iteration 14 executed by thread 14
+Iteration 6 executed by thread 6
+Iteration 11 executed by thread 11
+Iteration 10 executed by thread 10
+Iteration 1 executed by thread 1
+Iteration 5 executed by thread 5
+Iteration 4 executed by thread 4
+Iteration 15 executed by thread 15
+Iteration 2 executed by thread 2
+Iteration 3 executed by thread 3
+Iteration 7 executed by thread 7
+Iteration 9 executed by thread 9
+Iteration 13 executed by thread 13
+Iteration 12 executed by thread 12
+Job completed successfully.

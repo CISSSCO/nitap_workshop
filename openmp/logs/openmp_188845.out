@@ -1,0 +1,70 @@
+==========================================
+SLURM_CLUSTER_NAME = paramrudra
+SLURM_ARRAY_JOB_ID = 
+SLURM_ARRAY_TASK_ID = 
+SLURM_ARRAY_TASK_COUNT = 
+SLURM_ARRAY_TASK_MAX = 
+SLURM_ARRAY_TASK_MIN = 
+SLURM_JOB_ACCOUNT = cdac
+SLURM_JOB_ID = 188845
+SLURM_JOB_NAME = openmp
+SLURM_JOB_NODELIST = rdcn20
+SLURM_JOB_USER = appsupport
+SLURM_JOB_UID = 55019
+SLURM_JOB_PARTITION = cpu
+SLURM_TASK_PID = 673752
+SLURM_SUBMIT_DIR = /home/appsupport/rAbhishek/openmp
+SLURM_CPUS_ON_NODE = 40
+SLURM_NTASKS = 1
+SLURM_TASK_PID = 673752
+==========================================
+==================================
+OpenMP Job Information
+==================================
+Job ID       : 188845
+Node         : rdcn20
+CPUs         : 40
+Threads      : 40
+Executable   : bin/thread_id
+==================================
+Thread ID: 36, Total Threads: 40
+Thread ID: 0, Total Threads: 40
+Thread ID: 37, Total Threads: 40
+Thread ID: 39, Total Threads: 40
+Thread ID: 38, Total Threads: 40
+Thread ID: 3, Total Threads: 40
+Thread ID: 30, Total Threads: 40
+Thread ID: 32, Total Threads: 40
+Thread ID: 1, Total Threads: 40
+Thread ID: 35, Total Threads: 40
+Thread ID: 7, Total Threads: 40
+Thread ID: 33, Total Threads: 40
+Thread ID: 13, Total Threads: 40
+Thread ID: 9, Total Threads: 40
+Thread ID: 11, Total Threads: 40
+Thread ID: 15, Total Threads: 40
+Thread ID: 17, Total Threads: 40
+Thread ID: 19, Total Threads: 40
+Thread ID: 25, Total Threads: 40
+Thread ID: 21, Total Threads: 40
+Thread ID: 2, Total Threads: 40
+Thread ID: 23, Total Threads: 40
+Thread ID: 5, Total Threads: 40
+Thread ID: 4, Total Threads: 40
+Thread ID: 10, Total Threads: 40
+Thread ID: 8, Total Threads: 40
+Thread ID: 16, Total Threads: 40
+Thread ID: 29, Total Threads: 40
+Thread ID: 6, Total Threads: 40
+Thread ID: 12, Total Threads: 40
+Thread ID: 14, Total Threads: 40
+Thread ID: 27, Total Threads: 40
+Thread ID: 18, Total Threads: 40
+Thread ID: 20, Total Threads: 40
+Thread ID: 22, Total Threads: 40
+Thread ID: 34, Total Threads: 40
+Thread ID: 31, Total Threads: 40
+Thread ID: 24, Total Threads: 40
+Thread ID: 26, Total Threads: 40
+Thread ID: 28, Total Threads: 40
+Job completed successfully.

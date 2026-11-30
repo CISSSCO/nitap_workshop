@@ -1,0 +1,34 @@
+==========================================
+SLURM_CLUSTER_NAME = paramrudra
+SLURM_ARRAY_JOB_ID = 
+SLURM_ARRAY_TASK_ID = 
+SLURM_ARRAY_TASK_COUNT = 
+SLURM_ARRAY_TASK_MAX = 
+SLURM_ARRAY_TASK_MIN = 
+SLURM_JOB_ACCOUNT = cdac
+SLURM_JOB_ID = 188848
+SLURM_JOB_NAME = openmp
+SLURM_JOB_NODELIST = rdcn20
+SLURM_JOB_USER = appsupport
+SLURM_JOB_UID = 55019
+SLURM_JOB_PARTITION = cpu
+SLURM_TASK_PID = 673956
+SLURM_SUBMIT_DIR = /home/appsupport/rAbhishek/openmp
+SLURM_CPUS_ON_NODE = 40
+SLURM_NTASKS = 1
+SLURM_TASK_PID = 673956
+==========================================
+==================================
+OpenMP Job Information
+==================================
+Job ID       : 188848
+Node         : rdcn20
+CPUs         : 40
+Threads      : 4
+Executable   : bin/thread_id
+==================================
+Thread ID: 0, Total Threads: 4
+Thread ID: 1, Total Threads: 4
+Thread ID: 3, Total Threads: 4
+Thread ID: 2, Total Threads: 4
+Job completed successfully.

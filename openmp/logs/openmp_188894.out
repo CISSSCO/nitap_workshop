@@ -1,0 +1,62 @@
+==========================================
+SLURM_CLUSTER_NAME = paramrudra
+SLURM_ARRAY_JOB_ID = 
+SLURM_ARRAY_TASK_ID = 
+SLURM_ARRAY_TASK_COUNT = 
+SLURM_ARRAY_TASK_MAX = 
+SLURM_ARRAY_TASK_MIN = 
+SLURM_JOB_ACCOUNT = cdac
+SLURM_JOB_ID = 188894
+SLURM_JOB_NAME = openmp
+SLURM_JOB_NODELIST = rdcn20
+SLURM_JOB_USER = appsupport
+SLURM_JOB_UID = 55019
+SLURM_JOB_PARTITION = cpu
+SLURM_TASK_PID = 682505
+SLURM_SUBMIT_DIR = /home/appsupport/rAbhishek/openmp
+SLURM_CPUS_ON_NODE = 20
+SLURM_NTASKS = 1
+SLURM_TASK_PID = 682505
+==========================================
+Thread 0 is working
+This block executes only once. by thread 0
+Thread 16 is working
+Thread 18 is working
+Thread 4 is working
+Thread 9 is working
+Thread 1 is working
+Thread 6 is working
+Thread 11 is working
+Thread 2 is working
+Thread 7 is working
+Thread 13 is working
+Thread 5 is working
+Thread 8 is working
+Thread 15 is working
+Thread 10 is working
+Thread 3 is working
+Thread 14 is working
+Thread 17 is working
+Thread 12 is working
+Thread 19 is working
+Thread 11 continues
+Thread 13 continues
+Thread 18 continues
+Thread 4 continues
+Thread 6 continues
+Thread 5 continues
+Thread 17 continues
+Thread 9 continues
+Thread 3 continues
+Thread 8 continues
+Thread 0 continues
+Thread 19 continues
+Thread 14 continues
+Thread 7 continues
+Thread 16 continues
+Thread 2 continues
+Thread 12 continues
+Thread 10 continues
+Thread 1 continues
+Thread 15 continues
+Job completed successfully.

@@ -1,0 +1,2237 @@
+:PROPERTIES:
+:header-args:bash: :results output :exports both :dir "///scp:paramrudraApp:/home/appsupport/rAbhishek/openmp" :eval no
+:header-args:C: :results output :exports both :eval no
+:header-args:sh: :results output :exports both :dir "///scp:paramrudraApp:/home/appsupport/rAbhishek/openmp" :eval no
+:END:
+#+TITLE: OpenMP
+#+SUBTITLE: Shared-Memory Parallel Programming with OpenMP
+#+AUTHOR: Abhishek Raj | HPC Tech, CDAC Pune
+#+OPTIONS: toc:2 num:nil
+
+* Parallel Programming Using OpenMP
+
+** Introduction to Parallel Computing
+
+- A traditional program executes instructions sequentially.
+- Parallel computing divides a problem into smaller independent tasks.
+- These tasks execute simultaneously using multiple processing units.
+- The objective is to reduce execution time and solve larger problems.
+
+*** Serial Computing
+
+- One instruction stream executes on a single processing unit.
+- Each operation waits for the previous operation to finish.
+- Suitable for small problems and inherently sequential algorithms.
+
+#+CAPTION: Serial Computing: Single Instruction Stream on One Core
+[[file:image/01_serial_computing.png]]
+
+*** Parallel Computing
+
+- A problem is divided into smaller tasks.
+- Multiple processing units execute these tasks simultaneously.
+- Results are combined to obtain the final output.
+
+#+CAPTION: Parallel Computing: Simultaneous Execution Across Multiple Cores
+[[file:image/02_parallel_computing.png]]
+
+*** Serial vs Parallel Computing
+
+| Serial Computing                    | Parallel Computing         |
+|-------------------------------------+----------------------------|
+| One execution stream                | Multiple execution streams |
+| Tasks execute sequentially          | Tasks execute concurrently |
+| Usually uses one core               | Can use multiple cores     |
+| Simpler programming model           | Requires synchronization   |
+| May take longer for large workloads | Can reduce execution time  |
+
+** Understanding Processes and Threads
+
+*** What is a Process?
+
+- A process is an instance of a running program.
+- Every process has its own virtual address space.
+- Processes generally maintain separate memory spaces.
+- Communication between processes requires an inter-process communication mechanism.
+
+*** What is a Thread?
+
+- A thread is an independent execution path within a process.
+- Multiple threads can execute within the same process.
+- Threads share the process address space.
+- Each thread has its own stack and execution state.
+
+*** Process vs Thread
+
+| Process                           | Thread                              |
+|-----------------------------------+-------------------------------------|
+| Independent execution environment | Execution unit within a process     |
+| Separate address space            | Shares process address space        |
+| Higher creation overhead          | Generally lower creation overhead   |
+| Communication requires IPC        | Communication through shared memory |
+| More isolated                     | Requires careful synchronization    |
+
+#+CAPTION: Process Isolation vs. Lightweight Threads Sharing Address Space
+[[file:image/03_process_vs_thread.png]]
+
+*** Shared Memory Model
+
+- Threads belonging to the same process can access common variables.
+- Shared memory makes communication easier.
+- Multiple threads can read and modify the same data.
+- Uncontrolled simultaneous updates can produce incorrect results.
+- Used by OpenMP
+
+#+CAPTION: Shared Memory Model Inside a Single Process
+[[file:image/04_shared_memory_model.png]]
+
+*** Distributed Memory Model
+
+- Each processor or compute node has its own local memory.
+- A processor cannot directly access another processor's local memory.
+- Each processor works on its own portion of data.
+- Processors communicate by explicitly exchanging messages.
+- Data must be transferred between processes when required.
+- Used by MPI
+  
+[[file:image/distributed.png]]
+
+* Introduction to OpenMP
+
+** What is OpenMP?
+
+- OpenMP stands for Open Multi-Processing.
+- It is an API for shared-memory parallel programming.
+- Supports C, C++, and Fortran.
+- Uses compiler directives, runtime library routines, and environment variables.
+- Allows programmers to parallelize existing serial programs incrementally.
+- Supported by GCC, Clang, Intel, and NVIDIA compilers.
+
+*** Why OpenMP?
+
+- *PThread* is an alternative which is harder to code and manage.
+- Easy to learn and implement.
+- Requires relatively few changes to existing serial code.
+- Compiler handles thread creation and scheduling.
+- Supports parallel loops, sections, tasks, and synchronization.
+- Suitable for multicore shared-memory systems.
+
+*** OpenMP Components
+
+| Component             | Purpose                                          |
+|-----------------------+--------------------------------------------------|
+| Compiler directives   | Specify parallel regions and work distribution   |
+| Runtime routines      | Control and query execution at runtime           |
+| Environment variables | Configure execution without changing source code |
+
+#+CAPTION: OpenMP Architecture: Directives, Runtime Routines & Environment Variables
+[[file:image/05_openmp_overview_components.png]]
+
+** First C Program Without OpenMP
+
+*** Hello World
+
+#+begin_src C :tangle code/hello_serial.c
+#include <stdio.h>
+
+int main(void)
+{
+    printf("Hello, World!\n");
+
+    return 0;
+}
+#+end_src
+
+*** Compilation
+
+#+begin_src bash
+#mkdir -p code bin
+#hostname
+gcc code/hello_serial.c -o bin/hello_serial
+#+end_src
+
+#+RESULTS:
+: login02
+
+
+#+begin_src bash
+#mkdir -p code bin
+
+gcc code/hello_serial.c -o bin/hello_serial
+#+end_src
+
+#+RESULTS:
+
+*** Scripts
+#+begin_src bash :tangle script.sh
+
+#!/bin/bash
+
+#SBATCH --job-name=openmp
+#SBATCH --nodes=1
+#SBATCH --ntasks=1
+#SBATCH --partition=cpu
+#SBATCH --cpus-per-task=40
+#SBATCH --time=00:10:00
+#SBATCH --output=logs/%x_%j.out
+#SBATCH --error=logs/%x_%j.err
+
+set -e
+
+# Load compiler environment
+#module load gcc
+
+# Get executable from submit.sh
+EXECUTABLE="$1"
+
+if [ -z "$EXECUTABLE" ]; then
+    echo "Error: No executable provided."
+    exit 1
+fi
+
+if [ ! -x "$EXECUTABLE" ]; then
+    echo "Error: Executable $EXECUTABLE not found."
+    exit 1
+fi
+
+# Configure OpenMP
+export OMP_NUM_THREADS=$2
+#export OMP_PROC_BIND=close
+#export OMP_PLACES=cores
+
+echo "=================================="
+echo "OpenMP Job Information"
+echo "=================================="
+echo "Job ID       : $SLURM_JOB_ID"
+echo "Node         : $(hostname)"
+echo "CPUs         : $SLURM_CPUS_PER_TASK"
+echo "Threads      : $OMP_NUM_THREADS"
+echo "Executable   : $EXECUTABLE"
+echo "=================================="
+
+# Execute application
+"$EXECUTABLE"
+
+echo "Job completed successfully."
+
+#+end_src
+*** Execution
+
+#+begin_src bash
+sbatch script.sh bin/hello_serial
+#+end_src
+
+#+RESULTS:
+: Submitted batch job 188839
+
+** First OpenMP Program
+
+*** Hello World Using OpenMP
+
+- OpenMP uses compiler directives to identify parallel regions.
+- The directive =#pragma omp parallel= creates a team of threads.
+- Every thread executes the statements inside the parallel region.
+- The number of threads depends on the runtime configuration.
+
+#+begin_src C :tangle code/hello_omp.c
+#include <stdio.h>
+#include <omp.h>
+
+int main(void)
+{
+    #pragma omp parallel
+    {
+        printf("Hello from OpenMP!\n");
+    }
+
+    return 0;
+}
+#+end_src
+
+*** Compilation
+
+- GCC enables OpenMP support through the =-fopenmp= compiler option.
+- Without this option, OpenMP directives are not enabled.
+
+#+begin_src bash
+gcc -fopenmp code/hello_omp.c -o bin/hello_omp
+#+end_src
+
+#+RESULTS:
+
+*** Execution
+
+#+begin_src bash
+sbatch script.sh bin/hello_omp 10
+#+end_src
+
+#+RESULTS:
+: Submitted batch job 188842
+
+*** Understanding the Output
+
+- Every thread prints the message.
+- The number of printed messages generally equals the number of threads.
+- The output order is not guaranteed.
+- Threads execute concurrently, so their output can appear in different orders.
+
+#+begin_example
+Hello from OpenMP!
+Hello from OpenMP!
+Hello from OpenMP!
+Hello from OpenMP!
+#+end_example
+
+** The Fork-Join Model
+
+- OpenMP follows the fork-join execution model.
+- A program initially starts with one thread.
+- The initial thread is commonly called the master thread.
+- When a parallel region is encountered, the master creates a team of threads.
+- Threads execute the parallel region.
+- At the end of the region, threads synchronize and join.
+- Execution continues with the initial thread.
+
+#+CAPTION: OpenMP Fork-Join Execution Model
+[[file:image/06_fork_join_model.png]]
+
+** OpenMP Directive Syntax
+
+*** General Syntax
+
+#+begin_src C
+#pragma omp construct [clause]
+{
+    // Parallel code
+}
+#+end_src
+
+* OpenMP Constructs and Clauses
+
+** OpenMP Constructs
+
+- OpenMP constructs are compiler directives used to specify how a program should execute in parallel.
+- They tell the compiler which portions of code should be executed by multiple threads.
+- They are generally written using #pragma omp in C and C++.
+- Most OpenMP constructs are placed immediately before the code block they control.
+
+*** Important OpenMP Constructs
+
+| Construct  | Purpose |
+|------------+---------|
+| parallel   | Creates a team of threads to execute a code region. |
+| for        | Distributes loop iterations among threads. |
+| sections   | Distributes independent code sections among threads. |
+| single     | Executes a code block by only one thread. |
+| master     | Executes a code block only by the master thread. |
+| critical   | Allows only one thread at a time to execute a code region. |
+| atomic     | Protects a supported memory operation from concurrent updates. |
+| barrier    | Synchronizes all threads in a team. |
+| task       | Creates an explicit task that can be executed by a thread. |
+| simd       | Enables SIMD execution of loop iterations. |
+
+** OpenMP Clauses
+
+- Clauses are additional options attached to OpenMP directives.
+- They modify or control the behaviour of an OpenMP construct.
+- They specify how variables are shared or accessed by threads.
+- They can control scheduling, thread count, synchronization and other execution properties.
+
+*** Important OpenMP Clauses
+
+| Clause          | Purpose |
+|-----------------+---------|
+| num_threads(n)  | Specifies the number of threads to create. |
+| private(var)    | Gives each thread its own uninitialized copy of a variable. |
+| shared(var)     | Makes a variable accessible to all threads through the same memory location. |
+| firstprivate(var) | Gives each thread a private copy initialized with the original value. |
+| lastprivate(var)  | Copies the value from the logically last iteration or section to the original variable. |
+| reduction(op:var) | Combines private copies of a variable using an operation. |
+| schedule(type)  | Controls how loop iterations are distributed among threads. |
+| default(none)   | Requires explicit data-sharing attributes for applicable variables. |
+| nowait          | Removes the implicit barrier at the end of supported work-sharing constructs. |
+| collapse(n)     | Combines nested loops for parallel iteration distribution. |
+| if(condition)   | Controls whether a parallel region executes in parallel. |
+
+** Difference Between Constructs and Clauses
+
+| Constructs | Clauses |
+|------------+---------|
+| Define the parallel operation or region. | Modify the behaviour of a construct. |
+| Specify what work is performed. | Specify how the work is performed. |
+| Examples: parallel, for, sections. | Examples: private, shared, schedule. |
+
+* Creating and Managing Threads
+
+** Number of Threads
+
+OpenMP provides three commonly used methods to control the number of threads.
+
+*** Method 1: Environment Variable
+
+- Set the number of threads before executing the program.
+- Does not require recompilation.
+
+#+begin_src bash
+export OMP_NUM_THREADS=4
+
+sbatch script.sh bin/hello_omp
+#+end_src
+
+#+RESULTS:
+: Submitted batch job 188844
+
+*** Method 2: num_threads Clause
+
+- Specify the number of threads directly in the parallel directive.
+- The specified value applies to that parallel region.
+
+#+begin_src C
+#pragma omp parallel num_threads(4)
+{
+    // Parallel execution
+}
+#+end_src
+
+*** Method 3: Runtime Routine
+
+- Use =omp_set_num_threads()= to configure the default number of threads.
+- Requires the =omp.h= header file.
+
+#+begin_src C
+#include <omp.h>
+
+int main(void)
+{
+    omp_set_num_threads(4);
+
+    #pragma omp parallel
+    {
+        // Parallel execution
+    }
+
+    return 0;
+}
+#+end_src
+
+*** Precedence
+
+For the usual team-size configuration, the explicit =num_threads= clause takes precedence over the value established by =omp_set_num_threads()=, which takes precedence over =OMP_NUM_THREADS=.
+
+#+CAPTION: Thread Count Precedence Order
+[[file:image/08_thread_count_precedence.png]]
+
+** OpenMP Runtime Library Routines
+
+Runtime routines provide information about threads and allow programmers to control parallel execution.
+
+| Routine               | Purpose                                              |
+|-----------------------+------------------------------------------------------|
+| omp_get_thread_num()  | Returns the current thread ID                        |
+| omp_get_num_threads() | Returns the number of threads in the current team    |
+| omp_get_max_threads() | Returns the maximum default team size                |
+| omp_set_num_threads() | Sets the default number of threads                   |
+| omp_get_wtime()       | Returns wall-clock time                              |
+| omp_get_num_procs()   | Returns the number of available processors           |
+| omp_in_parallel()     | Checks whether execution is inside a parallel region |
+
+*** Example: Thread Identification
+
+- Every thread receives a unique ID within its team.
+- Thread IDs start from zero.
+- If four threads are created, their IDs are 0, 1, 2, and 3.
+
+#+begin_src C :tangle code/thread_id.c
+#include <stdio.h>
+#include <omp.h>
+
+int main(void)
+{
+    #pragma omp parallel
+    {
+        int tid = omp_get_thread_num();
+        int total = omp_get_num_threads();
+
+        printf("Thread ID: %d, Total Threads: %d\n",
+               tid, total);
+    }
+
+    return 0;
+}
+#+end_src
+
+*** Compilation
+
+#+begin_src bash
+gcc -fopenmp code/thread_id.c -o bin/thread_id
+#+end_src
+
+#+RESULTS:
+
+*** Execution
+
+#+begin_src bash
+export OMP_NUM_THREADS=4
+sbatch script.sh bin/thread_id 4
+#+end_src
+
+#+RESULTS:
+: Submitted batch job 188848
+
+*** Example Output
+
+#+begin_example
+Thread ID: 0, Total Threads: 4
+Thread ID: 2, Total Threads: 4
+Thread ID: 1, Total Threads: 4
+Thread ID: 3, Total Threads: 4
+#+end_example
+
+Note: Output ordering can change between executions.
+
+** Problem: Sum of Thread IDs
+
+- Every thread has its own thread ID.
+- Calculate the sum of all thread IDs.
+- Use a shared variable and protect its update using a critical section.
+
+#+begin_src C :tangle code/thread_id_sum.c
+#include <stdio.h>
+#include <omp.h>
+
+int main(void)
+{
+    int sum = 0;
+
+    #pragma omp parallel
+    {
+        int tid = omp_get_thread_num();
+
+        #pragma omp critical
+        {
+            sum += tid;
+        }
+    }
+
+    printf("Sum of thread IDs = %d\n", sum);
+
+    return 0;
+}
+#+end_src
+
+*** Compilation
+
+#+begin_src bash
+gcc -fopenmp code/thread_id_sum.c -o bin/thread_id_sum
+#+end_src
+
+#+RESULTS:
+
+*** Execution
+
+#+begin_src bash
+sbatch script.sh bin/thread_id_sum 4
+#+end_src
+
+#+RESULTS:
+: Submitted batch job 188849
+
+Expected result: =0 + 1 + 2 + 3 = 6=.
+
+#+CAPTION: Summing Thread IDs Safely with Critical Section (0 + 1 + 2 + 3 = 6)
+[[file:image/09_thread_id_sum_critical.png]]
+
+* Work-Sharing Constructs
+
+** What is Work Sharing?
+
+- A parallel region creates multiple threads.
+- Work-sharing constructs divide the workload among these threads.
+- Each thread executes a portion of the assigned work.
+- They help avoid manually assigning work to individual threads.
+
+Common work-sharing constructs:
+
+- =for=
+- =sections=
+- =single=
+- =task=
+
+** Parallel For Directive
+
+*** Introduction
+
+- The =parallel for= directive combines parallel execution and loop work sharing.
+- Loop iterations are distributed among available threads.
+- Every iteration is executed by one thread.
+- Iterations can execute in any order.
+- It is suitable when loop iterations are independent.
+
+*** Serial Loop
+
+#+begin_src C
+for (int i = 0; i < 10; i++)
+{
+    printf("%d\n", i);
+}
+#+end_src
+
+*** Parallel Loop
+
+#+begin_src C
+#pragma omp parallel for
+for (int i = 0; i < 10; i++)
+{
+    printf("%d\n", i);
+}
+#+end_src
+
+*** Example: Parallel Loop
+
+#+begin_src C :tangle code/parallel_for.c
+#include <stdio.h>
+#include <omp.h>
+
+int main(void)
+{
+    int n = 16;
+
+    #pragma omp parallel for
+    for (int i = 0; i < n; i++)
+    {
+        printf("Iteration %d executed by thread %d\n",
+               i, omp_get_thread_num());
+    }
+
+    return 0;
+}
+#+end_src
+
+*** Compilation
+
+#+begin_src bash
+gcc -fopenmp code/parallel_for.c -o bin/parallel_for
+#+end_src
+
+*** Execution
+
+#+begin_src bash
+export OMP_NUM_THREADS=4
+sbatch script.sh bin/parallel_for
+#+end_src
+
+*** Understanding Parallel Loop Distribution
+
+For 16 iterations and four threads, a possible distribution is:
+
+#+CAPTION: #pragma omp parallel for Loop Iteration Distribution Across 4 Threads
+[[file:image/10_parallel_for_distribution.png]]
+
+The actual distribution depends on the scheduling policy.
+
+** Parallel Sections
+
+*** Introduction
+
+- The =sections= directive distributes independent code blocks among threads.
+- Each section is executed by one thread.
+- Different sections can execute simultaneously.
+- Useful when different operations need to execute concurrently.
+
+#+CAPTION: Concurrent Execution Using #pragma omp parallel sections
+[[file:image/11_parallel_sections.png]]
+
+*** Syntax
+
+#+begin_src C
+#pragma omp parallel sections
+{
+    #pragma omp section
+    {
+        // Task 1
+    }
+
+    #pragma omp section
+    {
+        // Task 2
+    }
+
+    #pragma omp section
+    {
+        // Task 3
+    }
+}
+#+end_src
+
+*** Example: Independent Operations
+
+#+begin_src C :tangle code/parallel_sections.c
+#include <stdio.h>
+#include <omp.h>
+
+int main(void)
+{
+    #pragma omp parallel sections
+    {
+        #pragma omp section
+        {
+            printf("Matrix addition: Thread %d\n",
+                   omp_get_thread_num());
+        }
+
+        #pragma omp section
+        {
+            printf("Matrix multiplication: Thread %d\n",
+                   omp_get_thread_num());
+        }
+
+        #pragma omp section
+        {
+            printf("Array processing: Thread %d\n",
+                   omp_get_thread_num());
+        }
+
+        #pragma omp section
+        {
+            printf("Data analysis: Thread %d\n",
+                   omp_get_thread_num());
+        }
+    }
+
+    return 0;
+}
+#+end_src
+
+*** Compilation
+
+#+begin_src bash
+gcc -fopenmp code/parallel_sections.c -o bin/parallel_sections
+#+end_src
+
+*** Execution
+
+#+begin_src bash
+export OMP_NUM_THREADS=4
+sbatch script.sh bin/parallel_sections
+#+end_src
+
+** Single Directive
+
+*** Introduction
+
+- The =single= directive executes a block using only one thread.
+- The selected thread can be any thread in the team.
+- Other threads skip the block.
+- An implicit barrier exists at the end unless =nowait= is specified.
+
+*** Example
+
+#+begin_src C :tangle code/single.c
+#include <stdio.h>
+#include <omp.h>
+
+int main(void)
+{
+    #pragma omp parallel
+    {
+        printf("Thread %d is working\n",
+               omp_get_thread_num());
+
+        #pragma omp single
+        {
+            printf("This block executes only once.\n");
+        }
+
+        printf("Thread %d continues\n",
+               omp_get_thread_num());
+    }
+
+    return 0;
+}
+#+end_src
+
+*** Compilation
+
+#+begin_src bash
+gcc -fopenmp code/single.c -o bin/single
+#+end_src
+
+*** Execution
+
+#+begin_src bash
+export OMP_NUM_THREADS=4
+sbatch script.sh bin/single
+#+end_src
+
+** Master Directive
+
+*** Introduction
+
+- The =master= directive executes a block only on the master thread.
+- The master thread has thread ID zero.
+- Other threads skip the block.
+- There is no implicit barrier at the end of the master construct.
+
+#+CAPTION: Comparison of #pragma omp single vs. #pragma omp master
+[[file:image/12_single_vs_master.png]]
+
+*** Example
+
+#+begin_src C :tangle code/master.c
+#include <stdio.h>
+#include <omp.h>
+
+int main(void)
+{
+    #pragma omp parallel
+    {
+        int tid = omp_get_thread_num();
+
+        #pragma omp master
+        {
+            printf("Master thread is executing.\n");
+            printf("Master thread ID: %d\n", tid);
+        }
+
+        printf("Thread %d is continuing.\n", tid);
+    }
+
+    return 0;
+}
+#+end_src
+
+*** Compilation
+
+#+begin_src bash
+gcc -fopenmp code/master.c -o bin/master
+#+end_src
+
+*** Execution
+
+#+begin_src bash
+export OMP_NUM_THREADS=4
+sbatch script.sh bin/master
+#+end_src
+
+* Data Sharing and Variable Scope
+
+** Understanding Data Sharing
+
+- Threads can access variables declared outside a parallel region.
+- Some variables are shared by all threads.
+- Other variables can have separate copies for individual threads.
+- Correct variable scope is essential for avoiding race conditions.
+
+** Shared Clause
+
+*** Introduction
+
+- The =shared= clause makes a variable accessible to all threads.
+- Every thread accesses the same memory location.
+- Changes made by one thread are visible to other threads.
+
+*** Syntax
+
+#+begin_src C
+#pragma omp parallel shared(x)
+{
+    // All threads access the same x
+}
+#+end_src
+
+*** Example
+
+#+begin_src C :tangle code/shared.c
+#include <stdio.h>
+#include <omp.h>
+
+int main(void)
+{
+    int x = 10;
+
+    #pragma omp parallel shared(x)
+    {
+        printf("Thread %d: x = %d\n",
+               omp_get_thread_num(), x);
+    }
+
+    return 0;
+}
+#+end_src
+
+*** Compilation
+
+#+begin_src bash
+gcc -fopenmp code/shared.c -o bin/shared
+#+end_src
+
+*** Execution
+
+#+begin_src bash
+sbatch script.sh bin/shared
+#+end_src
+
+** Private Clause
+
+*** Introduction
+
+- The =private= clause creates a separate copy of a variable for every thread.
+- Each thread works with its own copy.
+- Changes made to a private variable do not affect the original variable.
+- Private variables are not automatically initialized with the original value.
+
+*** Syntax
+
+#+begin_src C
+#pragma omp parallel private(x)
+{
+    // Every thread has its own x
+}
+#+end_src
+
+*** Example
+
+#+begin_src C :tangle code/private.c
+#include <stdio.h>
+#include <omp.h>
+
+int main(void)
+{
+    int x = 100;
+
+    #pragma omp parallel private(x)
+    {
+        x = omp_get_thread_num();
+
+        printf("Thread %d: x = %d\n",
+               omp_get_thread_num(), x);
+    }
+
+    printf("Original x = %d\n", x);
+
+    return 0;
+}
+#+end_src
+
+*** Compilation
+
+#+begin_src bash
+gcc -fopenmp code/private.c -o bin/private
+#+end_src
+
+*** Execution
+
+#+begin_src bash
+export OMP_NUM_THREADS=4
+sbatch script.sh bin/private
+#+end_src
+
+Expected original value: 100.
+
+** Firstprivate Clause
+
+*** Introduction
+
+- The =firstprivate= clause creates a private copy for each thread.
+- Unlike =private=, the private copy is initialized using the original value.
+- Changes remain local to each thread.
+
+*** Example
+
+#+begin_src C :tangle code/firstprivate.c
+#include <stdio.h>
+#include <omp.h>
+
+int main(void)
+{
+    int x = 100;
+
+    #pragma omp parallel firstprivate(x)
+    {
+        x += omp_get_thread_num();
+
+        printf("Thread %d: x = %d\n",
+               omp_get_thread_num(), x);
+    }
+
+    printf("Original x = %d\n", x);
+
+    return 0;
+}
+#+end_src
+
+*** Compilation
+
+#+begin_src bash
+gcc -fopenmp code/firstprivate.c -o bin/firstprivate
+#+end_src
+
+*** Execution
+
+#+begin_src bash
+export OMP_NUM_THREADS=4
+sbatch script.sh bin/firstprivate
+#+end_src
+
+** Lastprivate Clause
+
+*** Introduction
+
+- The =lastprivate= clause creates private copies for threads.
+- The value from the last logical loop iteration is copied back to the original variable.
+- Useful when a loop produces a value that must be retained after parallel execution.
+
+*** Example
+
+#+begin_src C :tangle code/lastprivate.c
+#include <stdio.h>
+#include <omp.h>
+
+int main(void)
+{
+    int last = -1;
+
+    #pragma omp parallel for lastprivate(last)
+    for (int i = 0; i < 10; i++)
+    {
+        last = i * 10;
+
+        printf("Thread %d processes iteration %d\n",
+               omp_get_thread_num(), i);
+    }
+
+    printf("Last value = %d\n", last);
+
+    return 0;
+}
+#+end_src
+
+*** Compilation
+
+#+begin_src bash
+gcc -fopenmp code/lastprivate.c -o bin/lastprivate
+#+end_src
+
+*** Execution
+
+#+begin_src bash
+export OMP_NUM_THREADS=4
+sbatch script.sh bin/lastprivate
+#+end_src
+
+Expected last value: 90.
+
+** Default Clause
+
+*** Introduction
+
+- The =default= clause controls the default data-sharing behavior.
+- =default(none)= requires variables in the parallel region to have their data-sharing attributes explicitly specified.
+- Helps identify accidental sharing and makes programs easier to understand.
+
+*** Example
+
+#+begin_src C :tangle code/default_none.c
+#include <stdio.h>
+#include <omp.h>
+
+int main(void)
+{
+    int n = 10;
+    int sum = 0;
+
+    #pragma omp parallel for default(none) \
+        shared(n) reduction(+:sum)
+    for (int i = 0; i < n; i++)
+    {
+        sum += i;
+    }
+
+    printf("Sum = %d\n", sum);
+
+    return 0;
+}
+#+end_src
+
+*** Compilation
+
+#+begin_src bash
+gcc -fopenmp code/default_none.c -o bin/default_none
+#+end_src
+
+*** Execution
+
+#+begin_src bash
+sbatch script.sh bin/default_none
+#+end_src
+
+** Summary of Data Sharing Clauses
+
+| Clause | Meaning |
+|--------+---------|
+| shared | All threads access the same variable |
+| private | Each thread gets an uninitialized private copy |
+| firstprivate | Private copy initialized from the original value |
+| lastprivate | Value from the last logical iteration is copied out |
+| default(none) | Requires explicit data-sharing declarations |
+
+#+CAPTION: Data Sharing Clauses: shared, private, firstprivate, and lastprivate
+[[file:image/13_data_scoping_clauses.png]]
+
+* Synchronization in OpenMP
+
+** What is Synchronization?
+
+- Multiple threads can access shared memory simultaneously.
+- Simultaneous updates to shared variables can produce incorrect results.
+- Synchronization controls when and how threads access shared resources.
+- It helps maintain data consistency and correctness.
+
+** Race Condition
+
+*** Introduction
+
+- A race condition occurs when multiple threads access shared data concurrently and at least one access modifies it without appropriate synchronization.
+- The final result may depend on the execution order.
+- Such errors can be difficult to reproduce.
+
+*** Example: Incorrect Parallel Sum
+
+#+begin_src C :tangle code/race_condition.c
+#include <stdio.h>
+#include <omp.h>
+
+int main(void)
+{
+    int sum = 0;
+
+    #pragma omp parallel for
+    for (int i = 1; i <= 1000; i++)
+    {
+        sum += i;
+    }
+
+    printf("Sum = %d\n", sum);
+
+    return 0;
+}
+#+end_src
+
+*** Why is this incorrect?
+
+- All threads update the same shared variable.
+- The operation =sum += i= involves reading, adding, and writing.
+- Multiple threads can read the same old value.
+- Updates can overwrite one another.
+- The result is not guaranteed to be correct.
+
+#+CAPTION: How Concurrent Unsynchronized Writes Cause a Race Condition
+[[file:image/14_race_condition.png]]
+
+** Critical Directive
+
+*** Introduction
+
+- The =critical= directive protects a block of code.
+- Only one thread at a time can execute a given named or unnamed critical region.
+- Other threads wait until the region becomes available.
+- Useful when multiple threads update shared resources.
+
+*** Syntax
+
+#+begin_src C
+#pragma omp critical
+{
+    // Only one thread executes this block at a time
+}
+#+end_src
+
+*** Example: Correct Sum Using Critical
+
+#+begin_src C :tangle code/critical_sum.c
+#include <stdio.h>
+#include <omp.h>
+
+int main(void)
+{
+    int sum = 0;
+
+    #pragma omp parallel for
+    for (int i = 1; i <= 1000; i++)
+    {
+        #pragma omp critical
+        {
+            sum += i;
+        }
+    }
+
+    printf("Sum = %d\n", sum);
+
+    return 0;
+}
+#+end_src
+
+*** Compilation
+
+#+begin_src bash
+gcc -fopenmp code/critical_sum.c -o bin/critical_sum
+#+end_src
+
+*** Execution
+
+#+begin_src bash
+sbatch script.sh bin/critical_sum
+#+end_src
+
+Expected result: 500500.
+
+** Atomic Directive
+
+*** Introduction
+
+- The =atomic= directive protects a specific memory update.
+- It is generally lighter than a critical section for supported simple operations.
+- Only the designated memory operation is performed atomically.
+- Other statements around the operation are not automatically protected.
+
+#+CAPTION: Mutual Exclusion: #pragma omp critical vs. #pragma omp atomic
+[[file:image/15_critical_vs_atomic.png]]
+
+*** Syntax
+
+#+begin_src C
+#pragma omp atomic
+sum += value;
+#+end_src
+
+*** Example: Correct Sum Using Atomic
+
+#+begin_src C :tangle code/atomic_sum.c
+#include <stdio.h>
+#include <omp.h>
+
+int main(void)
+{
+    int sum = 0;
+
+    #pragma omp parallel for
+    for (int i = 1; i <= 1000; i++)
+    {
+        #pragma omp atomic
+        sum += i;
+    }
+
+    printf("Sum = %d\n", sum);
+
+    return 0;
+}
+#+end_src
+
+*** Compilation
+
+#+begin_src bash
+gcc -fopenmp code/atomic_sum.c -o bin/atomic_sum
+#+end_src
+
+*** Execution
+
+#+begin_src bash
+sbatch script.sh bin/atomic_sum
+#+end_src
+
+** Barrier Directive
+
+*** Introduction
+
+- A barrier is a synchronization point.
+- All threads in the team must reach the barrier before any can continue.
+- Useful when one stage of computation must finish before another begins.
+
+*** Syntax
+
+#+begin_src C
+#pragma omp barrier
+#+end_src
+
+*** Example
+
+#+begin_src C :tangle code/barrier.c
+#include <stdio.h>
+#include <omp.h>
+
+int main(void)
+{
+    #pragma omp parallel
+    {
+        int tid = omp_get_thread_num();
+
+        printf("Thread %d: Stage 1\n", tid);
+
+        #pragma omp barrier
+
+        printf("Thread %d: Stage 2\n", tid);
+    }
+
+    return 0;
+}
+#+end_src
+
+*** Compilation
+
+#+begin_src bash
+gcc -fopenmp code/barrier.c -o bin/barrier
+#+end_src
+
+*** Execution
+
+#+begin_src bash
+export OMP_NUM_THREADS=4
+sbatch script.sh bin/barrier
+#+end_src
+
+** Nowait Clause
+
+*** Introduction
+
+- Work-sharing constructs usually have an implicit barrier at their end.
+- The =nowait= clause removes that implicit barrier.
+- Threads can continue without waiting for the other threads.
+- Use it only when subsequent operations do not require synchronization.
+
+#+CAPTION: Thread Synchronization: #pragma omp barrier vs. nowait Clause
+[[file:image/16_barrier_vs_nowait.png]]
+
+*** Example
+
+#+begin_src C :tangle code/nowait.c
+#include <stdio.h>
+#include <omp.h>
+
+int main(void)
+{
+    #pragma omp parallel
+    {
+        #pragma omp for nowait
+        for (int i = 0; i < 8; i++)
+        {
+            printf("Loop iteration %d by thread %d\n",
+                   i, omp_get_thread_num());
+        }
+
+        printf("Thread %d continues\n",
+               omp_get_thread_num());
+    }
+
+    return 0;
+}
+#+end_src
+
+*** Compilation
+
+#+begin_src bash
+gcc -fopenmp code/nowait.c -o bin/nowait
+#+end_src
+
+*** Execution
+
+#+begin_src bash
+export OMP_NUM_THREADS=4
+sbatch script.sh bin/nowait
+#+end_src
+
+* Reduction Operations
+
+** What is Reduction?
+
+- Reduction combines partial results from multiple threads into one final result.
+- Each thread performs calculations using a private copy of the reduction variable.
+- At the end of the reduction, partial results are combined.
+- Avoids race conditions during common aggregation operations.
+- Generally more efficient than using critical sections for simple reductions.
+
+#+CAPTION: Parallel Reduction Tree Combining Private Partial Sums
+[[file:image/17_reduction_tree.png]]
+
+*** Supported Reduction Operators
+
+| Operator | Operation      |
+|----------+----------------|
+| +        | Addition       |
+| *        | Multiplication |
+| -        | Subtraction    |
+| max      | Maximum        |
+| min      | Minimum        |
+| &&       | Logical AND    |
+| ││       | Logical OR     |
+| &        | Bitwise AND    |
+| │        | Bitwise OR     |
+| ^        | Bitwise XOR    |
+
+*** Syntax
+
+#+begin_src C
+#pragma omp parallel for reduction(+:sum)
+for (int i = 0; i < n; i++)
+{
+    sum += array[i];
+}
+#+end_src
+
+** Example: Sum of Array Elements
+
+- Create an array containing natural numbers.
+- Calculate the sum using serial execution.
+- Calculate the sum using parallel execution.
+- Compare the results.
+
+#+begin_src C :tangle code/array_sum.c
+#include <stdio.h>
+#include <omp.h>
+
+#define N 1000000
+
+int main(void)
+{
+    long long serial_sum = 0;
+    long long parallel_sum = 0;
+
+    static int arr[N];
+
+    for (int i = 0; i < N; i++)
+    {
+        arr[i] = i + 1;
+    }
+
+    double start = omp_get_wtime();
+
+    for (int i = 0; i < N; i++)
+    {
+        serial_sum += arr[i];
+    }
+
+    double serial_time = omp_get_wtime() - start;
+
+    start = omp_get_wtime();
+
+    #pragma omp parallel for reduction(+:parallel_sum)
+    for (int i = 0; i < N; i++)
+    {
+        parallel_sum += arr[i];
+    }
+
+    double parallel_time = omp_get_wtime() - start;
+
+    printf("Serial Sum   = %lld\n", serial_sum);
+    printf("Parallel Sum = %lld\n", parallel_sum);
+
+    printf("Serial Time   = %f seconds\n", serial_time);
+    printf("Parallel Time = %f seconds\n", parallel_time);
+
+    return 0;
+}
+#+end_src
+
+*** Compilation
+
+#+begin_src bash
+gcc -O2 -fopenmp code/array_sum.c -o bin/array_sum
+#+end_src
+
+*** Execution
+
+#+begin_src bash
+export OMP_NUM_THREADS=4
+sbatch script.sh bin/array_sum
+#+end_src
+
+** Reduction vs Critical vs Atomic
+
+| Feature | Reduction | Critical | Atomic |
+|---------+-----------+----------+--------|
+| Purpose | Combine partial results | Protect code block | Protect memory operation |
+| Scope | Reduction variable | Entire protected block | Supported memory operation |
+| Performance | Usually best for aggregation | Can have high overhead | Usually lower overhead than critical |
+| Typical use | Sum, max, min | Complex shared operations | Simple shared updates |
+
+* Measuring Execution Time
+
+** omp_get_wtime()
+
+- OpenMP provides =omp_get_wtime()= to measure wall-clock time.
+- Returns elapsed time in seconds.
+- Useful for measuring serial and parallel execution.
+- Measure the same workload under different thread counts.
+
+*** Syntax
+
+#+begin_src C
+double start = omp_get_wtime();
+
+/* Computation */
+
+double end = omp_get_wtime();
+
+double elapsed = end - start;
+#+end_src
+
+** Performance Metrics
+
+*** Speedup & Efficiency Formulas
+
+- Speedup measures how much faster a parallel program executes compared with its serial version.
+- Efficiency measures how effectively the available processors are utilized (ideal = 1.0 or 100%; lower values show overhead or sync waits).
+- =T(1)= = Serial execution time; =T(p)= = Parallel execution time using =p= threads.
+
+#+CAPTION: Speedup S(p) = T(1)/T(p) and Efficiency E(p) = S(p)/p Formulas
+[[file:image/18a_speedup_efficiency_formulas.png]]
+
+*** Worked Numerical Example
+
+- Given: Serial execution time = 100 seconds, Parallel execution time = 25 seconds, Number of threads = 4.
+
+#+CAPTION: Worked Numerical Example: S(4) = 100/25 = 4 and E(4) = 4/4 = 100%
+[[file:image/18b_speedup_worked_example.png]]
+* OpenMP Loop Scheduling
+
+** What is Loop Scheduling?
+
+- Scheduling determines how loop iterations are distributed among threads.
+- Different iterations may require different amounts of computation.
+- Poor scheduling can leave some threads idle.
+- The objective is to balance the workload and reduce execution time.
+
+*** Syntax
+
+#+begin_src C
+#pragma omp parallel for schedule(kind, chunk_size)
+for (int i = 0; i < n; i++)
+{
+    // Loop body
+}
+#+end_src
+
+** Static Scheduling
+
+*** Introduction
+
+- Iterations are assigned to threads before loop execution.
+- Each thread receives a predetermined set of iterations.
+- Low scheduling overhead.
+- Suitable when every iteration requires approximately equal work.
+- May produce load imbalance when iteration workloads differ.
+
+*** Example
+
+#+begin_src C :tangle code/static_schedule.c
+#include <stdio.h>
+#include <omp.h>
+
+int main(void)
+{
+    #pragma omp parallel for schedule(static, 2)
+    for (int i = 0; i < 16; i++)
+    {
+        printf("Iteration %d executed by thread %d\n",
+               i, omp_get_thread_num());
+    }
+
+    return 0;
+}
+#+end_src
+
+*** Compilation
+
+#+begin_src bash
+gcc -fopenmp code/static_schedule.c -o bin/static_schedule
+#+end_src
+
+*** Execution
+
+#+begin_src bash
+export OMP_NUM_THREADS=4
+sbatch script.sh bin/static_schedule
+#+end_src
+
+** Dynamic Scheduling
+
+*** Introduction
+
+- Iterations are assigned to threads during execution.
+- A thread receives another chunk when it finishes its current chunk.
+- Suitable for loops with varying workloads.
+- Better load balancing in many irregular workloads.
+- Has higher scheduling overhead than static scheduling.
+
+*** Example
+
+#+begin_src C :tangle code/dynamic_schedule.c
+#include <stdio.h>
+#include <omp.h>
+
+int main(void)
+{
+    #pragma omp parallel for schedule(dynamic, 2)
+    for (int i = 0; i < 16; i++)
+    {
+        printf("Iteration %d executed by thread %d\n",
+               i, omp_get_thread_num());
+    }
+
+    return 0;
+}
+#+end_src
+
+*** Compilation
+
+#+begin_src bash
+gcc -fopenmp code/dynamic_schedule.c -o bin/dynamic_schedule
+#+end_src
+
+*** Execution
+
+#+begin_src bash
+export OMP_NUM_THREADS=4
+sbatch script.sh bin/dynamic_schedule
+#+end_src
+
+** Guided Scheduling
+
+*** Introduction
+
+- Similar to dynamic scheduling.
+- Initially assigns larger chunks of iterations.
+- Chunk sizes gradually decrease as the loop progresses.
+- Reduces scheduling overhead compared with repeatedly assigning small chunks.
+- Useful for irregular workloads.
+
+*** Example
+
+#+begin_src C :tangle code/guided_schedule.c
+#include <stdio.h>
+#include <omp.h>
+
+int main(void)
+{
+    #pragma omp parallel for schedule(guided, 1)
+    for (int i = 0; i < 16; i++)
+    {
+        printf("Iteration %d executed by thread %d\n",
+               i, omp_get_thread_num());
+    }
+
+    return 0;
+}
+#+end_src
+
+*** Compilation
+
+#+begin_src bash
+gcc -fopenmp code/guided_schedule.c -o bin/guided_schedule
+#+end_src
+
+*** Execution
+
+#+begin_src bash
+export OMP_NUM_THREADS=4
+sbatch script.sh bin/guided_schedule
+#+end_src
+
+** Runtime Scheduling
+
+*** Introduction
+
+- Scheduling policy can be selected at runtime.
+- The program does not need recompilation to change the runtime schedule.
+- Uses the =OMP_SCHEDULE= environment variable.
+- The loop must use =schedule(runtime)=.
+
+*** Example
+
+#+begin_src C :tangle code/runtime_schedule.c
+#include <stdio.h>
+#include <omp.h>
+
+int main(void)
+{
+    #pragma omp parallel for schedule(runtime)
+    for (int i = 0; i < 16; i++)
+    {
+        printf("Iteration %d executed by thread %d\n",
+               i, omp_get_thread_num());
+    }
+
+    return 0;
+}
+#+end_src
+
+*** Compilation
+
+#+begin_src bash
+gcc -fopenmp code/runtime_schedule.c -o bin/runtime_schedule
+#+end_src
+
+*** Execution
+
+#+begin_src bash
+export OMP_NUM_THREADS=4
+export OMP_SCHEDULE="dynamic,2"
+
+sbatch script.sh bin/runtime_schedule
+#+end_src
+
+** Comparison of Scheduling Methods
+
+| Scheduling | Assignment                   | Best suited for                              |
+|------------+------------------------------+----------------------------------------------|
+| Static     | Before execution             | Uniform workloads                            |
+| Dynamic    | During execution             | Irregular workloads                          |
+| Guided     | Decreasing chunk sizes       | Irregular workloads with scheduling overhead |
+| Runtime    | Selected through environment | Experimentation and tuning                   |
+
+#+CAPTION: OpenMP Loop Scheduling Comparison: Static vs. Dynamic vs. Guided
+[[file:image/19_loop_scheduling_modes.png]]
+
+* Practical OpenMP Programs
+
+** Matrix Addition
+
+*** Problem Statement
+
+- Create two matrices A and B.
+- Calculate their sum using C = A + B.
+- Implement both serial and parallel versions.
+- Compare execution time.
+- Initialize the matrices with predictable values.
+
+*** Source Code
+
+#+begin_src C :tangle code/matrix_addition.c
+#include <stdio.h>
+#include <stdlib.h>
+#include <omp.h>
+
+#define N 5000
+
+int main(void)
+{
+    static double A[N][N];
+    static double B[N][N];
+    static double C[N][N];
+    static double D[N][N];
+
+    for (int i = 0; i < N; i++)
+    {
+        for (int j = 0; j < N; j++)
+        {
+            A[i][j] = 1.0;
+            B[i][j] = 1.0;
+        }
+    }
+
+    double start = omp_get_wtime();
+
+    for (int i = 0; i < N; i++)
+    {
+        for (int j = 0; j < N; j++)
+        {
+            C[i][j] = A[i][j] + B[i][j];
+        }
+    }
+
+    double serial_time = omp_get_wtime() - start;
+
+    start = omp_get_wtime();
+
+    #pragma omp parallel for collapse(2)
+    for (int i = 0; i < N; i++)
+    {
+        for (int j = 0; j < N; j++)
+        {
+            D[i][j] = A[i][j] + B[i][j];
+        }
+    }
+
+    double parallel_time = omp_get_wtime() - start;
+
+    printf("Serial Result   = %.2f\n", C[N-1][N-1]);
+    printf("Parallel Result = %.2f\n", D[N-1][N-1]);
+
+    printf("Serial Time   = %f seconds\n", serial_time);
+    printf("Parallel Time = %f seconds\n", parallel_time);
+
+    printf("Speedup = %f\n", serial_time / parallel_time);
+
+    return 0;
+}
+#+end_src
+
+*** Compilation
+
+#+begin_src bash
+ulimit -s unlimited
+gcc -O2 -fopenmp code/matrix_addition.c -o bin/matrix_addition
+#+end_src
+
+#+RESULTS:
+
+*** Execution
+
+#+begin_src bash
+sbatch script.sh bin/matrix_addition 10
+#+end_src
+
+#+RESULTS:
+: Submitted batch job 188851
+
+** Matrix Multiplication
+
+*** Problem Statement
+
+- Multiply two square matrices A and B.
+- Calculate C = A × B.
+- Implement serial and parallel versions.
+- Compare execution times.
+- Use independent output elements for parallel execution.
+
+#+CAPTION: Parallel 2D Matrix Addition and Matrix Multiplication Using collapse(2)
+[[file:image/21_matrix_operations_parallel.png]]
+
+*** Source Code
+
+#+begin_src C :tangle code/matrix_multiplication.c
+#include <stdio.h>
+#include <omp.h>
+
+#define N 5000
+
+int main(void)
+{
+    static double A[N][N];
+    static double B[N][N];
+    static double C[N][N];
+    static double D[N][N];
+
+    for (int i = 0; i < N; i++)
+    {
+        for (int j = 0; j < N; j++)
+        {
+            A[i][j] = 1.0;
+            B[i][j] = 1.0;
+        }
+    }
+
+    double start = omp_get_wtime();
+
+    for (int i = 0; i < N; i++)
+    {
+        for (int j = 0; j < N; j++)
+        {
+            C[i][j] = 0.0;
+
+            for (int k = 0; k < N; k++)
+            {
+                C[i][j] += A[i][k] * B[k][j];
+            }
+        }
+    }
+
+    double serial_time = omp_get_wtime() - start;
+
+    start = omp_get_wtime();
+
+    #pragma omp parallel for collapse(2)
+    for (int i = 0; i < N; i++)
+    {
+        for (int j = 0; j < N; j++)
+        {
+            D[i][j] = 0.0;
+
+            for (int k = 0; k < N; k++)
+            {
+                D[i][j] += A[i][k] * B[k][j];
+            }
+        }
+    }
+
+    double parallel_time = omp_get_wtime() - start;
+
+    printf("Serial Result   = %.2f\n", C[0][0]);
+    printf("Parallel Result = %.2f\n", D[0][0]);
+
+    printf("Serial Time   = %f seconds\n", serial_time);
+    printf("Parallel Time = %f seconds\n", parallel_time);
+
+    printf("Speedup = %f\n", serial_time / parallel_time);
+
+    return 0;
+}
+#+end_src
+
+*** Compilation
+
+#+begin_src bash
+gcc -O2 -fopenmp code/matrix_multiplication.c -o bin/matrix_multiplication
+#+end_src
+
+*** Execution
+
+#+begin_src bash
+export OMP_NUM_THREADS=4
+sbatch script.sh bin/matrix_multiplication
+#+end_src
+
+** Prime Number Calculator
+
+*** Problem Statement
+
+- Find all prime numbers within a given range.
+- Each number can be checked independently.
+- Parallelize the outer loop.
+- Count the total number of prime numbers using reduction.
+
+*** Source Code
+
+#+begin_src C :tangle code/prime_numbers.c
+#include <stdio.h>
+#include <omp.h>
+
+#define N 100000
+
+int is_prime(int n)
+{
+    if (n < 2)
+        return 0;
+
+    for (int i = 2; i <= n / i; i++)
+    {
+        if (n % i == 0)
+            return 0;
+    }
+
+    return 1;
+}
+
+int main(void)
+{
+    int count = 0;
+
+    double start = omp_get_wtime();
+
+    #pragma omp parallel for reduction(+:count)
+    for (int i = 2; i <= N; i++)
+    {
+        if (is_prime(i))
+        {
+            count++;
+        }
+    }
+
+    double elapsed = omp_get_wtime() - start;
+
+    printf("Prime numbers between 1 and %d: %d\n",
+           N, count);
+
+    printf("Execution Time: %f seconds\n", elapsed);
+
+    return 0;
+}
+#+end_src
+
+*** Compilation
+
+#+begin_src bash
+gcc -O2 -fopenmp code/prime_numbers.c -o bin/prime_numbers
+#+end_src
+
+*** Execution
+
+#+begin_src bash
+export OMP_NUM_THREADS=4
+sbatch script.sh bin/prime_numbers
+#+end_src
+
+** Numerical Integration: Calculation of Pi
+
+*** Problem Statement
+
+- Approximate the value of π using numerical integration.
+- Divide the interval [0, 1] into a large number of smaller intervals.
+- Calculate the area under the curve and evaluate the integral numerically across =N= midpoint strips:
+- Each interval can be calculated independently.
+
+#+CAPTION: Numerical Integration of Pi: f(x) = 4/(1+x^2) Integral and Midpoint Strips
+[[file:image/22_pi_numerical_integration_formula.png]]
+- Use reduction to combine the partial sums.
+
+*** Source Code
+
+#+begin_src C :tangle code/pi_calculation.c
+#include <stdio.h>
+#include <omp.h>
+
+#define N 100000000
+
+int main(void)
+{
+    double sum = 0.0;
+    double step = 1.0 / N;
+
+    double start = omp_get_wtime();
+
+    #pragma omp parallel for reduction(+:sum)
+    for (long long i = 0; i < N; i++)
+    {
+        double x = (i + 0.5) * step;
+
+        sum += 4.0 / (1.0 + x * x);
+    }
+
+    double pi = sum * step;
+
+    double elapsed = omp_get_wtime() - start;
+
+    printf("Calculated PI = %.15f\n", pi);
+    printf("Execution Time = %f seconds\n", elapsed);
+
+    return 0;
+}
+#+end_src
+
+*** Compilation
+
+#+begin_src bash
+gcc -O2 -fopenmp code/pi_calculation.c -o bin/pi_calculation
+#+end_src
+
+*** Execution
+
+#+begin_src bash
+export OMP_NUM_THREADS=4
+sbatch script.sh bin/pi_calculation
+#+end_src
+
+* Performance and Optimization
+** Load Imbalance
+
+- Threads receive different amounts of work.
+- Some threads finish early and remain idle.
+- Dynamic or guided scheduling can help with irregular workloads.
+
+** Excessive Synchronization
+
+- Critical sections and barriers introduce waiting.
+- Too many synchronization operations reduce parallel efficiency.
+- Prefer reduction for aggregation operations.
+
+** Oversubscription
+
+- More software threads are created than available processing resources.
+- Threads compete for CPU time.
+- Context switching and scheduling overhead can increase.
+
+** Parallelizing Small Loops
+
+- Creating and managing threads has overhead.
+- Very small workloads may execute faster serially.
+- Parallelize only when the workload justifies the overhead.
+
+#+CAPTION: Common OpenMP Bottlenecks: False Sharing, Load Imbalance, Synchronization & Oversubscription
+[[file:image/24_false_sharing_and_bottlenecks.png]]
+
+* Data Dependencies and Parallelization
+
+** What is Data Dependency?
+
+- A data dependency exists when one operation depends on the result of another operation.
+- Parallel execution is safe when independent operations can execute simultaneously.
+- Dependencies can restrict the amount of available parallelism.
+- Incorrect parallelization can produce wrong results.
+
+** Independent Loop Iterations
+
+*** Example: Multiplication of Array Elements
+
+Each iteration operates on a different array element.
+
+#+begin_src C
+#pragma omp parallel for
+for (int i = 0; i < n; i++)
+{
+    arr[i] = arr[i] * 2;
+}
+#+end_src
+
+- Every iteration reads and writes a different element.
+- There is no dependency between iterations.
+- The loop can be parallelized safely.
+
+** Dependent Loop Iterations
+
+*** Example: Prefix Dependency
+
+#+begin_src C
+for (int i = 1; i < n; i++)
+{
+    arr[i] = arr[i - 1] + 2;
+}
+#+end_src
+
+- Iteration i depends on the result of iteration i-1.
+- The previous iteration must finish before the next one can calculate its value.
+- Directly adding =parallel for= changes the execution order and can produce incorrect results.
+
+** Another Example: Array Prefix Sum
+
+#+begin_src C
+for (int i = 1; i < n; i++)
+{
+    arr[i] = arr[i - 1] + arr[i];
+}
+#+end_src
+
+- Every iteration depends on the previously updated array element.
+- This is a loop-carried dependency.
+- Direct parallelization using a simple =parallel for= is not valid.
+
+** Important Points
+
+- Independent iterations are good candidates for OpenMP loop parallelization.
+- Loop-carried dependencies must be analyzed before adding parallel directives.
+- Random updates to shared array locations may cause race conditions.
+- Reduction can solve certain aggregation dependencies, but not arbitrary data dependencies.
+
+#+CAPTION: Data Dependency Analysis: Independent Parallel Iterations vs. Prefix Dependency
+[[file:image/20_data_dependencies.png]]
+
+* Running OpenMP on an HPC Cluster
+
+** OpenMP and HPC Resources
+
+- OpenMP is a shared-memory programming model.
+- Threads operate within one shared-memory node.
+- A single OpenMP process can use multiple cores on that node.
+- OpenMP alone does not distribute its threads across multiple independent compute nodes.
+- MPI is used for communication between nodes.
+
+** SLURM Resource Allocation
+
+For an OpenMP application, the usual configuration is:
+
+- One task.
+- Multiple CPUs assigned to that task.
+- OpenMP threads equal to the allocated CPUs.
+
+*** Example SLURM Configuration
+
+#+begin_src bash
+#!/bin/bash
+
+#SBATCH --job-name=openmp_job
+#SBATCH --nodes=1
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=16
+#SBATCH --time=00:30:00
+
+export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK
+export OMP_PROC_BIND=close
+export OMP_PLACES=cores
+
+./bin/pi_calculation
+#+end_src
+
+*** Important Points
+
+- =--nodes=1= requests one compute node.
+- =--ntasks=1= starts one process.
+- =--cpus-per-task=16= allocates 16 CPUs to that process.
+- =OMP_NUM_THREADS=16= creates a team of 16 OpenMP threads.
+- Thread count should not exceed the allocated CPU resources unless intentionally oversubscribing.
+
+** Hybrid MPI and OpenMP
+
+- OpenMP handles shared-memory parallelism within a node.
+- MPI handles communication between nodes.
+- Both can be combined in one application.
+- This model is known as hybrid MPI + OpenMP programming.
+
+#+CAPTION: Hybrid MPI + OpenMP Execution Across Multi-Node HPC Clusters
+[[file:image/25_hybrid_mpi_openmp.png]]
+
+* Practical Exercises and Assignments
+** Exercise 1: Hello World
+
+- Write an OpenMP program that prints the thread ID.
+- Run it with 2, 4, and 8 threads.
+- Observe the output order.
+
+** Exercise 2: Thread ID Sum
+
+- Create a parallel region.
+- Calculate the sum of all thread IDs.
+- Implement the solution using critical.
+- Implement the solution again using reduction.
+
+** Exercise 3: Array Addition
+
+- Create two arrays of size 1,000,000.
+- Initialize both arrays with 1.
+- Perform serial and parallel addition.
+- Compare execution times.
+
+** Exercise 4: Array Sum
+
+- Initialize an array with natural numbers.
+- Calculate its sum using serial execution.
+- Calculate its sum using reduction.
+- Verify the result using the closed-form Gauss summation formula:
+
+#+CAPTION: Gauss Array Sum Formula: Sum = N(N+1)/2 with Numerical Verification
+[[file:image/26_gauss_sum_formula.png]]
+
+** Exercise 5: Matrix Addition
+
+- Create two 1000 × 1000 matrices.
+- Initialize all elements with 1.
+- Calculate their sum using serial and parallel execution.
+- Compare execution times.
+
+** Exercise 6: Matrix Multiplication
+
+- Create two square matrices.
+- Initialize all elements with 1.
+- Implement serial and parallel matrix multiplication.
+- Compare execution times for different thread counts.
+
+** Exercise 7: Prime Number Calculator
+
+- Calculate prime numbers between 1 and 1,000,000.
+- Implement serial and parallel versions.
+- Use reduction to count prime numbers.
+
+** Exercise 8: Pi Calculation
+
+- Implement numerical integration to calculate π.
+- Execute with 1, 2, 4, 8, and 16 threads.
+- Record execution time.
+- Calculate speedup and efficiency.
+
+** Exercise 9: Scheduling Comparison
+
+- Implement a computationally irregular loop.
+- Compare static, dynamic, and guided scheduling.
+- Observe load balancing and execution time.
+
+** Exercise 10: Synchronization
+
+- Implement array summation using critical.
+- Implement it using atomic.
+- Implement it using reduction.
+- Compare execution time and verify correctness.
+
+* Further Reading
+
+- OpenMP official website: https://www.openmp.org/
+- OpenMP specifications: https://www.openmp.org/specifications/
+- OpenMP examples: https://github.com/OpenMP/Examples
+- GCC documentation: https://gcc.gnu.org/onlinedocs/libgomp/
+- HPCAP teaching examples: https://github.com/CISSSCO/hpcap
