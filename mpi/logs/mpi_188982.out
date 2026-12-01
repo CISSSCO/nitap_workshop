@@ -1,0 +1,25 @@
+==========================================
+SLURM_CLUSTER_NAME = paramrudra
+SLURM_ARRAY_JOB_ID = 
+SLURM_ARRAY_TASK_ID = 
+SLURM_ARRAY_TASK_COUNT = 
+SLURM_ARRAY_TASK_MAX = 
+SLURM_ARRAY_TASK_MIN = 
+SLURM_JOB_ACCOUNT = cdac
+SLURM_JOB_ID = 188982
+SLURM_JOB_NAME = mpi
+SLURM_JOB_NODELIST = rdcn20
+SLURM_JOB_USER = appsupport
+SLURM_JOB_UID = 55019
+SLURM_JOB_PARTITION = cpu
+SLURM_TASK_PID = 703256
+SLURM_SUBMIT_DIR = /home/appsupport/rAbhishek/mpi
+SLURM_CPUS_ON_NODE = 40
+SLURM_NTASKS = 40
+SLURM_TASK_PID = 703256
+==========================================
+Serial Matrix Multiplication
+Matrix Size: 2000 x 2000
+Execution Time: 19.5980 seconds
+C[0][0] = 4000.00
+Job completed successfully.

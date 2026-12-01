@@ -1,0 +1,221 @@
+==========================================
+SLURM_CLUSTER_NAME = paramrudra
+SLURM_ARRAY_JOB_ID = 
+SLURM_ARRAY_TASK_ID = 
+SLURM_ARRAY_TASK_COUNT = 
+SLURM_ARRAY_TASK_MAX = 
+SLURM_ARRAY_TASK_MIN = 
+SLURM_JOB_ACCOUNT = cdac
+SLURM_JOB_ID = 188967
+SLURM_JOB_NAME = mpi
+SLURM_JOB_NODELIST = rdcn[01-10]
+SLURM_JOB_USER = appsupport
+SLURM_JOB_UID = 55019
+SLURM_JOB_PARTITION = cpu
+SLURM_TASK_PID = 1580646
+SLURM_SUBMIT_DIR = /home/appsupport/rAbhishek/mpi
+SLURM_CPUS_ON_NODE = 40
+SLURM_NTASKS = 400
+SLURM_TASK_PID = 1580646
+==========================================
+Hello from rank 6 of 200 processes on rdcn01
+Hello from rank 39 of 200 processes on rdcn01
+Hello from rank 4 of 200 processes on rdcn01
+Hello from rank 5 of 200 processes on rdcn01
+Hello from rank 10 of 200 processes on rdcn01
+Hello from rank 16 of 200 processes on rdcn01
+Hello from rank 17 of 200 processes on rdcn01
+Hello from rank 18 of 200 processes on rdcn01
+Hello from rank 19 of 200 processes on rdcn01
+Hello from rank 20 of 200 processes on rdcn01
+Hello from rank 24 of 200 processes on rdcn01
+Hello from rank 27 of 200 processes on rdcn01
+Hello from rank 28 of 200 processes on rdcn01
+Hello from rank 30 of 200 processes on rdcn01
+Hello from rank 31 of 200 processes on rdcn01
+Hello from rank 32 of 200 processes on rdcn01
+Hello from rank 33 of 200 processes on rdcn01
+Hello from rank 34 of 200 processes on rdcn01
+Hello from rank 36 of 200 processes on rdcn01
+Hello from rank 37 of 200 processes on rdcn01
+Hello from rank 3 of 200 processes on rdcn01
+Hello from rank 25 of 200 processes on rdcn01
+Hello from rank 7 of 200 processes on rdcn01
+Hello from rank 9 of 200 processes on rdcn01
+Hello from rank 13 of 200 processes on rdcn01
+Hello from rank 14 of 200 processes on rdcn01
+Hello from rank 21 of 200 processes on rdcn01
+Hello from rank 23 of 200 processes on rdcn01
+Hello from rank 131 of 200 processes on rdcn04
+Hello from rank 26 of 200 processes on rdcn01
+Hello from rank 29 of 200 processes on rdcn01
+Hello from rank 35 of 200 processes on rdcn01
+Hello from rank 38 of 200 processes on rdcn01
+Hello from rank 1 of 200 processes on rdcn01
+Hello from rank 2 of 200 processes on rdcn01
+Hello from rank 11 of 200 processes on rdcn01
+Hello from rank 12 of 200 processes on rdcn01
+Hello from rank 15 of 200 processes on rdcn01
+Hello from rank 22 of 200 processes on rdcn01
+Hello from rank 0 of 200 processes on rdcn01
+Hello from rank 135 of 200 processes on rdcn04
+Hello from rank 8 of 200 processes on rdcn01
+Hello from rank 52 of 200 processes on rdcn02
+Hello from rank 148 of 200 processes on rdcn04
+Hello from rank 192 of 200 processes on rdcn05
+Hello from rank 150 of 200 processes on rdcn04
+Hello from rank 121 of 200 processes on rdcn04
+Hello from rank 193 of 200 processes on rdcn05
+Hello from rank 194 of 200 processes on rdcn05
+Hello from rank 196 of 200 processes on rdcn05
+Hello from rank 60 of 200 processes on rdcn02
+Hello from rank 137 of 200 processes on rdcn04
+Hello from rank 139 of 200 processes on rdcn04
+Hello from rank 197 of 200 processes on rdcn05
+Hello from rank 144 of 200 processes on rdcn04
+Hello from rank 198 of 200 processes on rdcn05
+Hello from rank 94 of 200 processes on rdcn03
+Hello from rank 146 of 200 processes on rdcn04
+Hello from rank 161 of 200 processes on rdcn05
+Hello from rank 149 of 200 processes on rdcn04
+Hello from rank 163 of 200 processes on rdcn05
+Hello from rank 123 of 200 processes on rdcn04
+Hello from rank 126 of 200 processes on rdcn04
+Hello from rank 77 of 200 processes on rdcn02
+Hello from rank 164 of 200 processes on rdcn05
+Hello from rank 129 of 200 processes on rdcn04
+Hello from rank 165 of 200 processes on rdcn05
+Hello from rank 130 of 200 processes on rdcn04
+Hello from rank 167 of 200 processes on rdcn05
+Hello from rank 132 of 200 processes on rdcn04
+Hello from rank 169 of 200 processes on rdcn05
+Hello from rank 154 of 200 processes on rdcn04
+Hello from rank 170 of 200 processes on rdcn05
+Hello from rank 158 of 200 processes on rdcn04
+Hello from rank 171 of 200 processes on rdcn05
+Hello from rank 159 of 200 processes on rdcn04
+Hello from rank 57 of 200 processes on rdcn02
+Hello from rank 173 of 200 processes on rdcn05
+Hello from rank 99 of 200 processes on rdcn03
+Hello from rank 133 of 200 processes on rdcn04
+Hello from rank 61 of 200 processes on rdcn02
+Hello from rank 177 of 200 processes on rdcn05
+Hello from rank 101 of 200 processes on rdcn03
+Hello from rank 178 of 200 processes on rdcn05
+Hello from rank 103 of 200 processes on rdcn03
+Hello from rank 140 of 200 processes on rdcn04
+Hello from rank 62 of 200 processes on rdcn02
+Hello from rank 141 of 200 processes on rdcn04
+Hello from rank 63 of 200 processes on rdcn02
+Hello from rank 179 of 200 processes on rdcn05
+Hello from rank 104 of 200 processes on rdcn03
+Hello from rank 143 of 200 processes on rdcn04
+Hello from rank 66 of 200 processes on rdcn02
+Hello from rank 181 of 200 processes on rdcn05
+Hello from rank 106 of 200 processes on rdcn03
+Hello from rank 147 of 200 processes on rdcn04
+Hello from rank 69 of 200 processes on rdcn02
+Hello from rank 183 of 200 processes on rdcn05
+Hello from rank 107 of 200 processes on rdcn03
+Hello from rank 125 of 200 processes on rdcn04
+Hello from rank 72 of 200 processes on rdcn02
+Hello from rank 185 of 200 processes on rdcn05
+Hello from rank 108 of 200 processes on rdcn03
+Hello from rank 127 of 200 processes on rdcn04
+Hello from rank 73 of 200 processes on rdcn02
+Hello from rank 187 of 200 processes on rdcn05
+Hello from rank 110 of 200 processes on rdcn03
+Hello from rank 134 of 200 processes on rdcn04
+Hello from rank 74 of 200 processes on rdcn02
+Hello from rank 189 of 200 processes on rdcn05
+Hello from rank 113 of 200 processes on rdcn03
+Hello from rank 190 of 200 processes on rdcn05
+Hello from rank 115 of 200 processes on rdcn03
+Hello from rank 145 of 200 processes on rdcn04
+Hello from rank 76 of 200 processes on rdcn02
+Hello from rank 120 of 200 processes on rdcn04
+Hello from rank 79 of 200 processes on rdcn02
+Hello from rank 191 of 200 processes on rdcn05
+Hello from rank 117 of 200 processes on rdcn03
+Hello from rank 128 of 200 processes on rdcn04
+Hello from rank 45 of 200 processes on rdcn02
+Hello from rank 199 of 200 processes on rdcn05
+Hello from rank 118 of 200 processes on rdcn03
+Hello from rank 47 of 200 processes on rdcn02
+Hello from rank 162 of 200 processes on rdcn05
+Hello from rank 111 of 200 processes on rdcn03
+Hello from rank 151 of 200 processes on rdcn04
+Hello from rank 124 of 200 processes on rdcn04
+Hello from rank 48 of 200 processes on rdcn02
+Hello from rank 166 of 200 processes on rdcn05
+Hello from rank 112 of 200 processes on rdcn03
+Hello from rank 156 of 200 processes on rdcn04
+Hello from rank 49 of 200 processes on rdcn02
+Hello from rank 168 of 200 processes on rdcn05
+Hello from rank 114 of 200 processes on rdcn03
+Hello from rank 152 of 200 processes on rdcn04
+Hello from rank 53 of 200 processes on rdcn02
+Hello from rank 172 of 200 processes on rdcn05
+Hello from rank 116 of 200 processes on rdcn03
+Hello from rank 157 of 200 processes on rdcn04
+Hello from rank 54 of 200 processes on rdcn02
+Hello from rank 175 of 200 processes on rdcn05
+Hello from rank 119 of 200 processes on rdcn03
+Hello from rank 142 of 200 processes on rdcn04
+Hello from rank 56 of 200 processes on rdcn02
+Hello from rank 186 of 200 processes on rdcn05
+Hello from rank 81 of 200 processes on rdcn03
+Hello from rank 155 of 200 processes on rdcn04
+Hello from rank 58 of 200 processes on rdcn02
+Hello from rank 188 of 200 processes on rdcn05
+Hello from rank 82 of 200 processes on rdcn03
+Hello from rank 138 of 200 processes on rdcn04
+Hello from rank 59 of 200 processes on rdcn02
+Hello from rank 174 of 200 processes on rdcn05
+Hello from rank 83 of 200 processes on rdcn03
+Hello from rank 136 of 200 processes on rdcn04
+Hello from rank 64 of 200 processes on rdcn02
+Hello from rank 176 of 200 processes on rdcn05
+Hello from rank 84 of 200 processes on rdcn03
+Hello from rank 65 of 200 processes on rdcn02
+Hello from rank 182 of 200 processes on rdcn05
+Hello from rank 85 of 200 processes on rdcn03
+Hello from rank 67 of 200 processes on rdcn02
+Hello from rank 184 of 200 processes on rdcn05
+Hello from rank 86 of 200 processes on rdcn03
+Hello from rank 68 of 200 processes on rdcn02
+Hello from rank 195 of 200 processes on rdcn05
+Hello from rank 87 of 200 processes on rdcn03
+Hello from rank 153 of 200 processes on rdcn04
+Hello from rank 70 of 200 processes on rdcn02
+Hello from rank 180 of 200 processes on rdcn05
+Hello from rank 88 of 200 processes on rdcn03
+Hello from rank 71 of 200 processes on rdcn02
+Hello from rank 160 of 200 processes on rdcn05
+Hello from rank 89 of 200 processes on rdcn03
+Hello from rank 90 of 200 processes on rdcn03
+Hello from rank 75 of 200 processes on rdcn02
+Hello from rank 78 of 200 processes on rdcn02
+Hello from rank 91 of 200 processes on rdcn03
+Hello from rank 122 of 200 processes on rdcn04
+Hello from rank 40 of 200 processes on rdcn02
+Hello from rank 93 of 200 processes on rdcn03
+Hello from rank 41 of 200 processes on rdcn02
+Hello from rank 95 of 200 processes on rdcn03
+Hello from rank 42 of 200 processes on rdcn02
+Hello from rank 96 of 200 processes on rdcn03
+Hello from rank 43 of 200 processes on rdcn02
+Hello from rank 97 of 200 processes on rdcn03
+Hello from rank 44 of 200 processes on rdcn02
+Hello from rank 98 of 200 processes on rdcn03
+Hello from rank 46 of 200 processes on rdcn02
+Hello from rank 100 of 200 processes on rdcn03
+Hello from rank 51 of 200 processes on rdcn02
+Hello from rank 102 of 200 processes on rdcn03
+Hello from rank 55 of 200 processes on rdcn02
+Hello from rank 105 of 200 processes on rdcn03
+Hello from rank 109 of 200 processes on rdcn03
+Hello from rank 50 of 200 processes on rdcn02
+Hello from rank 80 of 200 processes on rdcn03
+Hello from rank 92 of 200 processes on rdcn03
+Job completed successfully.

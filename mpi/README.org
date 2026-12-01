@@ -1,0 +1,2197 @@
+:PROPERTIES:
+:header-args:bash: :results output :exports both :dir "///scp:paramrudraApp:/home/appsupport/rAbhishek/mpi" :session s1 :eval no
+:header-args:C: :results output :exports both :eval no
+:header-args:sh: :results output :exports both :dir "///scp:paramrudraApp:/home/appsupport/rAbhishek/mpi" :eval no
+:END:
+#+TITLE: Message Passing Interface (MPI)
+#+AUTHOR: Abhishek Raj
+#+STARTUP: overview
+#+PROPERTY: header-args:C :comments both
+
+* Env
+#+begin_src bash
+module load compiler/openmpi/4.1.5
+#+end_src
+
+#+RESULTS:
+
+* Message Passing Interface (MPI)
+
+** Learning Objectives
+
+By the end of this lecture, students should be able to:
+
+- Understand distributed-memory parallel computing.
+- Explain MPI processes, ranks, and communicators.
+- Initialize and terminate an MPI program.
+- Identify the difference between point-to-point and collective communication.
+- Exchange data using MPI_Send and MPI_Recv.
+- Use MPI_Bcast, MPI_Scatter, MPI_Gather, MPI_Reduce, and MPI_Allreduce.
+- Understand non-blocking communication.
+- Measure MPI execution time.
+- Understand domain decomposition and load distribution.
+- Develop a basic hybrid MPI + OpenMP program.
+
+* Distributed Memory Architecture
+
+** What is Distributed Memory?
+
+In a distributed-memory system, every process has its own private memory.
+
+Processes may execute on different CPU cores, different sockets, or different compute nodes.
+
+Example:
+
+#+CAPTION: Distributed-Memory MPI Architecture: Private Memory + Explicit Messages
+[[file:image/mpi_01_distributed_memory.png]]
+
+** Shared Memory vs Distributed Memory
+
+#+CAPTION: Comparison: Shared Memory Architecture vs. Distributed Memory Architecture
+[[file:image/mpi_02_shared_vs_distributed.png]]
+
+* Introduction to MPI
+
+** What is MPI?
+
+MPI stands for Message Passing Interface.
+
+It is a standard programming interface used to develop parallel applications that run across multiple processes.
+
+MPI allows processes to communicate by explicitly sending and receiving messages.
+
+In simple words:
+
+- Each process has its own memory.
+- Processes perform their assigned computations independently.
+- When one process needs data from another process, they communicate through messages.
+- MPI provides functions to perform this communication.
+
+** Why do we need MPI?
+
+Consider a scientific simulation that needs to process a large dataset.
+
+A single computer process may take several hours to complete the computation.
+
+We can divide the problem into smaller parts and distribute those parts across multiple processes.
+
+Each process performs its own computation, and the results are combined to produce the final answer.
+
+MPI makes this communication and coordination possible.
+
+** MPI Applications
+
+MPI is widely used in:
+
+- Weather forecasting.
+- Computational fluid dynamics (CFD).
+- Molecular dynamics.
+- Computational chemistry.
+- Astrophysics.
+- Large-scale scientific simulations.
+- Distributed machine learning.
+- Engineering simulations.
+
+** MPI vs OpenMP
+
+| Feature             | MPI                        | OpenMP                              |
+|---------------------+----------------------------+-------------------------------------|
+| Programming model   | Message passing            | Shared memory                       |
+| Parallel unit       | Process                    | Thread                              |
+| Memory              | Separate address spaces    | Shared address space                |
+| Communication       | Explicit messages          | Shared variables                    |
+| Execution           | Single or multiple nodes   | Usually within a shared-memory node |
+| Main directives/API | MPI functions              | OpenMP directives                   |
+| Typical use         | Distributed-memory systems | Shared-memory systems               |
+
+#+begin_quote
+MPI processes do not automatically share their variables.
+If process 0 changes a variable, process 1 does not automatically see that change. The required data must be communicated.
+#+end_quote
+
+* MPI Environment and Basic Concepts
+
+** MPI Process Rank
+
+A rank is a unique integer identifier assigned to every process inside a communicator.
+
+For example, if we launch four processes:
+
+#+CAPTION: MPI Process Ranks: Unique Zero-Based Integer IDs
+[[file:image/mpi_04_rank_assignment.png]]
+
+Rank is used to identify the source and destination of messages.
+
+** MPI Communicator
+
+A communicator defines a group of MPI processes that can communicate with one another.
+
+The most commonly used communicator is:
+
+#+begin_src C
+MPI_COMM_WORLD
+#+end_src
+
+It represents all processes started by the MPI application.
+
+For example, if we launch four processes, MPI_COMM_WORLD contains four processes with ranks 0, 1, 2, and 3.
+
+** MPI World Size
+
+World size represents the total number of processes inside a communicator.
+
+For example:
+
+#+CAPTION: MPI Communicator (MPI_COMM_WORLD) and World Size
+[[file:image/mpi_05_comm_world_size.png]]
+
+** Important MPI Functions
+
+| Function               | Purpose                                    |
+|------------------------+--------------------------------------------|
+| MPI_Init               | Initializes the MPI environment            |
+| MPI_Comm_rank          | Gets the rank of a process                 |
+| MPI_Comm_size          | Gets the number of processes               |
+| MPI_Get_processor_name | Gets the hostname of the executing process |
+| MPI_Finalize           | Terminates the MPI environment             |
+| MPI_Abort              | Terminates an MPI application              |
+
+* First MPI Program - Hello World
+
+** Basic MPI Program
+
+This is the first program every MPI beginner should understand.
+
+#+begin_src C :tangle code/mpi_hello.c
+#include <stdio.h>
+#include <mpi.h>
+
+int main(int argc, char *argv[])
+{
+    int rank, size;
+    char processor_name[MPI_MAX_PROCESSOR_NAME];
+    int name_length;
+
+    MPI_Init(&argc, &argv);
+
+    MPI_Comm_rank(MPI_COMM_WORLD, &rank);
+    MPI_Comm_size(MPI_COMM_WORLD, &size);
+
+    MPI_Get_processor_name(processor_name, &name_length);
+
+    printf("Hello from rank %d of %d processes on %s\n",
+           rank, size, processor_name);
+
+    MPI_Finalize();
+
+    return 0;
+}
+#+end_src
+
+** Explanation of MPI Functions
+
+1. MPI_Init()
+
+#+begin_src C
+MPI_Init(&argc, &argv);
+#+end_src
+
+Initializes the MPI execution environment.
+
+- argc: Number of command-line arguments.
+- argv: Array containing command-line arguments.
+
+Every process must initialize MPI before using most MPI functions.
+
+2. MPI_Comm_rank()
+
+#+begin_src C
+MPI_Comm_rank(MPI_COMM_WORLD, &rank);
+#+end_src
+
+Returns the rank of the calling process.
+
+- MPI_COMM_WORLD: Communicator in which we want the rank.
+- &rank: Address of the integer variable where the rank is stored.
+
+3. MPI_Comm_size()
+
+#+begin_src C
+MPI_Comm_size(MPI_COMM_WORLD, &size);
+#+end_src
+
+Returns the total number of processes in the communicator.
+
+- MPI_COMM_WORLD: Communicator whose size is requested.
+- &size: Address of the variable that receives the process count.
+
+4. MPI_Get_processor_name()
+
+#+begin_src C
+MPI_Get_processor_name(processor_name, &name_length);
+#+end_src
+
+Returns the name of the machine on which the calling process is running.
+
+- processor_name: Character array that stores the hostname.
+- &name_length: Stores the length of the hostname.
+
+5. MPI_Finalize()
+
+#+begin_src C
+MPI_Finalize();
+#+end_src
+
+Terminates the MPI environment.
+
+All processes should complete their MPI operations before finalizing.
+
+#+CAPTION: Standard MPI Program Lifecycle: Init, Rank/Size, Compute & Messages, Finalize
+[[file:image/mpi_06_program_lifecycle.png]]
+
+** Compilation and Execution
+
+Compile:
+
+#+begin_src bash
+mpicc code/mpi_hello.c -o bin/mpi_hello
+#+end_src
+
+Run using four processes:
+
+#+begin_src bash :eval no
+mpirun -np 4 ./bin/mpi_hello
+#+end_src
+
+#+begin_src bash
+sbatch script.sh ./bin/mpi_hello 200
+#+end_src
+
+#+RESULTS:
+: Submitted batch job 188967
+
+Or:
+
+#+begin_src bash
+mpiexec -n 4 bin/mpi_hello
+#+end_src
+
+Here:
+
+- mpirun: MPI execution launcher.
+- -np 4: Launch four processes.
+- bin/mpi_hello: Executable to run.
+
+#+begin_quote
+Note: The exact launcher and options depend on the MPI implementation and cluster configuration.
+#+end_quote
+** Possible Output
+
+#+begin_example
+Hello from rank 0 of 4 processes on node01
+Hello from rank 1 of 4 processes on node01
+Hello from rank 2 of 4 processes on node01
+Hello from rank 3 of 4 processes on node01
+#+end_example
+
+Output order is not guaranteed because processes execute independently.
+
+* Point-to-Point Communication
+
+** What is Point-to-Point Communication?
+
+Point-to-point communication means communication between two processes.
+
+One process sends data, and another process receives that data.
+
+MPI provides two basic functions:
+
+- MPI_Send()
+- MPI_Recv()
+
+Example:
+
+#+CAPTION: Point-to-Point Communication Between Rank 0 Sender and Rank 1 Receiver
+[[file:image/mpi_07_point_to_point.png]]
+
+** MPI_Send() Syntax
+
+#+begin_src C
+MPI_Send(
+    const void *buf,
+    int count,
+    MPI_Datatype datatype,
+    int dest,
+    int tag,
+    MPI_Comm comm
+);
+#+end_src
+
+Explanation:
+
+| Argument | Meaning |
+|----------+---------|
+| buf | Address of the data to send |
+| count | Number of elements to send |
+| datatype | Data type of elements |
+| dest | Destination process rank |
+| tag | Message identifier |
+| comm | Communicator used for communication |
+
+Example:
+
+#+begin_src C
+int number = 100;
+
+MPI_Send(&number, 1, MPI_INT, 1, 0, MPI_COMM_WORLD);
+#+end_src
+
+Explanation:
+
+- &number: Send the address of number.
+- 1: Send one element.
+- MPI_INT: The element is an integer.
+- 1: Send to rank 1.
+- 0: Message tag.
+- MPI_COMM_WORLD: Use the world communicator.
+
+** MPI_Recv() Syntax
+
+#+begin_src C
+MPI_Recv(
+    void *buf,
+    int count,
+    MPI_Datatype datatype,
+    int source,
+    int tag,
+    MPI_Comm comm,
+    MPI_Status *status
+);
+#+end_src
+
+Explanation:
+
+| Argument | Meaning |
+|----------+---------|
+| buf | Address where received data is stored |
+| count | Maximum number of elements to receive |
+| datatype | Data type of received elements |
+| source | Rank of sending process |
+| tag | Message identifier to match |
+| comm | Communicator |
+| status | Information about the received message |
+
+Example:
+
+#+begin_src C
+int received;
+
+MPI_Recv(&received, 1, MPI_INT, 0, 0,
+         MPI_COMM_WORLD, MPI_STATUS_IGNORE);
+#+end_src
+
+Here:
+
+- &received: Store incoming data in this variable.
+- 1: Receive one integer.
+- MPI_INT: Expected data type.
+- 0: Receive from rank 0.
+- 0: Match tag 0.
+- MPI_STATUS_IGNORE: Ignore additional message information.
+
+** Example 1: Sending and Receiving a Number
+
+Rank 0 sends a number to rank 1. Rank 1 receives and prints it.
+
+#+begin_src C :tangle code/mpi_send_recv.c
+#include <stdio.h>
+#include <mpi.h>
+
+int main(int argc, char *argv[])
+{
+    int rank, number;
+
+    MPI_Init(&argc, &argv);
+
+    MPI_Comm_rank(MPI_COMM_WORLD, &rank);
+
+    if (rank == 0)
+    {
+        number = 100;
+
+        MPI_Send(&number, 1, MPI_INT, 1, 0,
+                 MPI_COMM_WORLD);
+
+        printf("Rank 0 sent: %d\n", number);
+    }
+    else if (rank == 1)
+    {
+        MPI_Recv(&number, 1, MPI_INT, 0, 0,
+                 MPI_COMM_WORLD, MPI_STATUS_IGNORE);
+
+        printf("Rank 1 received: %d\n", number);
+    }
+
+    MPI_Finalize();
+
+    return 0;
+}
+#+end_src
+
+Run:
+
+#+begin_src bash
+mpicc code/mpi_send_recv.c -o bin/mpi_send_recv
+#+end_src
+
+#+RESULTS:
+
+#+begin_src bash
+sbatch script.sh ./bin/mpi_send_recv 2
+#+end_src
+
+#+RESULTS:
+: Submitted batch job 188970
+
+Important:
+
+This example requires at least two processes.
+
+** Example 2: Sending an Array
+
+Rank 0 sends an array of five integers to rank 1.
+
+#+begin_src C :tangle code/mpi_send_array.c
+#include <stdio.h>
+#include <mpi.h>
+
+int main(int argc, char *argv[])
+{
+    int rank;
+    int data[5] = {10, 20, 30, 40, 50};
+    int received[5];
+
+    MPI_Init(&argc, &argv);
+
+    MPI_Comm_rank(MPI_COMM_WORLD, &rank);
+
+    if (rank == 0)
+    {
+        MPI_Send(data, 5, MPI_INT, 1, 0,
+                 MPI_COMM_WORLD);
+
+        printf("Rank 0 sent the array.\n");
+    }
+    else if (rank == 1)
+    {
+        MPI_Recv(received, 5, MPI_INT, 0, 0,
+                 MPI_COMM_WORLD, MPI_STATUS_IGNORE);
+
+        printf("Rank 1 received: ");
+
+        for (int i = 0; i < 5; i++)
+            printf("%d ", received[i]);
+
+        printf("\n");
+    }
+
+    MPI_Finalize();
+
+    return 0;
+}
+#+end_src
+
+#+begin_src bash
+mpicc code/mpi_send_array.c -o bin/mpi_send_array
+#+end_src
+
+#+RESULTS:
+
+#+begin_src bash
+sbatch script.sh ./bin/mpi_send_array 2
+#+end_src
+
+#+RESULTS:
+: Submitted batch job 188972
+
+#+begin_quote
+Notice:
+- We pass data, not &data, because an array name already represents the address of its first element.
+- count is 5 because we are sending five integers.
+#+end_quote
+
+** Understanding Message Tags
+
+A message tag is an integer used to distinguish different types of messages.
+
+For example:
+
+#+begin_src C
+MPI_Send(&a, 1, MPI_INT, 1, 10, MPI_COMM_WORLD);
+MPI_Send(&b, 1, MPI_INT, 1, 20, MPI_COMM_WORLD);
+#+end_src
+
+The receiver can identify messages using their tags.
+
+#+begin_src C
+MPI_Recv(&a, 1, MPI_INT, 0, 10,
+         MPI_COMM_WORLD, MPI_STATUS_IGNORE);
+
+MPI_Recv(&b, 1, MPI_INT, 0, 20,
+         MPI_COMM_WORLD, MPI_STATUS_IGNORE);
+#+end_src
+
+Tags help distinguish messages sent between the same processes.
+
+** Understanding MPI_Status
+
+MPI_Status stores information about a received message.
+
+It can provide:
+
+- Source rank.
+- Message tag.
+- Error information.
+
+Example:
+
+#+begin_src C
+MPI_Status status;
+
+MPI_Recv(&number, 1, MPI_INT, MPI_ANY_SOURCE,
+         MPI_ANY_TAG, MPI_COMM_WORLD, &status);
+
+printf("Message received from rank %d\n", status.MPI_SOURCE);
+printf("Message tag: %d\n", status.MPI_TAG);
+#+end_src
+
+MPI_ANY_SOURCE allows receiving from any process.
+
+MPI_ANY_TAG allows receiving a message with any tag.
+
+* MPI_Sendrecv
+
+** What is MPI_Sendrecv?
+
+MPI_Sendrecv performs a send and receive operation together.
+
+It is useful when two processes need to exchange information.
+
+Syntax:
+
+#+begin_src C
+MPI_Sendrecv(
+    sendbuf,
+    sendcount,
+    sendtype,
+    dest,
+    sendtag,
+    recvbuf,
+    recvcount,
+    recvtype,
+    source,
+    recvtag,
+    comm,
+    status
+);
+#+end_src
+
+Explanation:
+
+| Argument | Meaning |
+|----------+---------|
+| sendbuf | Data to send |
+| sendcount | Number of elements to send |
+| sendtype | Data type of sent elements |
+| dest | Destination rank |
+| sendtag | Tag for outgoing message |
+| recvbuf | Buffer for incoming data |
+| recvcount | Maximum number of elements to receive |
+| recvtype | Data type of received elements |
+| source | Source rank |
+| recvtag | Tag expected for incoming message |
+| comm | Communicator |
+| status | Information about received message |
+
+** Example: Exchange Numbers Between Two Processes
+
+#+begin_src C :tangle code/mpi_sendrecv.c
+#include <stdio.h>
+#include <mpi.h>
+
+int main(int argc, char *argv[])
+{
+    int rank, size;
+    int send_value, recv_value;
+
+    MPI_Init(&argc, &argv);
+
+    MPI_Comm_rank(MPI_COMM_WORLD, &rank);
+    MPI_Comm_size(MPI_COMM_WORLD, &size);
+
+    if (size != 2)
+    {
+        if (rank == 0)
+            printf("Run this program with exactly 2 processes.\n");
+
+        MPI_Finalize();
+        return 0;
+    }
+
+    send_value = rank + 100;
+
+    int partner = 1 - rank;
+
+    MPI_Sendrecv(
+        &send_value, 1, MPI_INT, partner, 0,
+        &recv_value, 1, MPI_INT, partner, 0,
+        MPI_COMM_WORLD, MPI_STATUS_IGNORE
+    );
+
+    printf("Rank %d sent %d and received %d\n",
+           rank, send_value, recv_value);
+
+    MPI_Finalize();
+
+    return 0;
+}
+#+end_src
+
+Run:
+
+#+begin_src bash
+mpicc code/mpi_sendrecv.c -o bin/mpi_sendrecv 
+#+end_src
+
+#+RESULTS:
+
+#+begin_src bash
+sbatch script.sh ./bin/mpi_sendrecv 2
+#+end_src
+
+#+RESULTS:
+: Submitted batch job 188973
+
+Use case:
+
+- Neighbor data exchange.
+- Ring communication.
+- Communication between adjacent subdomains.
+
+#+CAPTION: MPI_Sendrecv: Deadlock-Free Simultaneous Exchange Between Two Processes
+[[file:image/mpi_08_sendrecv_exchange.png]]
+
+* Collective Communication
+
+** What is Collective Communication?
+
+Collective communication involves a group of processes communicating through a single collective operation.
+
+Unlike MPI_Send and MPI_Recv, collective communication is performed by all participating processes in a communicator.
+
+Important collective functions:
+
+| Function      | Purpose                                                 |
+|---------------+---------------------------------------------------------|
+| MPI_Bcast     | Broadcast data from one process to all processes        |
+| MPI_Scatter   | Distribute different portions of data                   |
+| MPI_Gather    | Collect data from all processes                         |
+| MPI_Reduce    | Combine values and return result to root                |
+| MPI_Allreduce | Combine values and return result to all processes       |
+| MPI_Allgather | Collect data and distribute the collected result to all |
+| MPI_Barrier   | Synchronize processes                                   |
+
+Important rule:
+
+All processes in the communicator must participate in a collective operation in a compatible order.
+
+For example, if one process calls MPI_Bcast while another process calls MPI_Reduce at the same point in the program, the program is incorrect.
+
+* MPI_Bcast - Broadcast
+
+** What is Broadcast?
+
+Broadcast means sending the same data from one process to every other process.
+
+One process acts as the root and provides the original data.
+
+All processes receive a copy of that data.
+
+#+CAPTION: MPI_Bcast: One-to-All Data Broadcast From Root (Rank 0)
+[[file:image/mpi_09_bcast.png]]
+
+** MPI_Bcast Syntax
+
+#+begin_src C
+MPI_Bcast(
+    void *buffer,
+    int count,
+    MPI_Datatype datatype,
+    int root,
+    MPI_Comm comm
+);
+#+end_src
+
+Explanation:
+
+| Argument | Meaning |
+|----------+---------|
+| buffer | Address of the data being broadcast |
+| count | Number of elements |
+| datatype | Data type |
+| root | Rank of the process broadcasting the data |
+| comm | Communicator |
+
+** Example: Broadcast a Number
+
+#+begin_src C :tangle code/mpi_bcast.c
+#include <stdio.h>
+#include <mpi.h>
+
+int main(int argc, char *argv[])
+{
+    int rank, number;
+
+    MPI_Init(&argc, &argv);
+
+    MPI_Comm_rank(MPI_COMM_WORLD, &rank);
+
+    if (rank == 0)
+    {
+        number = 500;
+        printf("Rank 0 is broadcasting %d\n", number);
+    }
+
+    MPI_Bcast(&number, 1, MPI_INT, 0, MPI_COMM_WORLD);
+
+    printf("Rank %d received number = %d\n", rank, number);
+
+    MPI_Finalize();
+
+    return 0;
+}
+#+end_src
+
+Run:
+
+#+begin_src bash
+mpicc code/mpi_bcast.c -o bin/mpi_bcast
+#+end_src
+
+#+RESULTS:
+
+#+begin_src bash
+sbatch script.sh ./bin/mpi_bcast 10
+#+end_src
+
+#+RESULTS:
+: Submitted batch job 188974
+
+#+begin_quote
+Notice:
+- Rank 0 initializes the number.
+- Every process calls MPI_Bcast.
+- The root process also participates in the collective.
+- After the broadcast, every process has the same value.
+#+end_quote
+
+** When should we use MPI_Bcast?
+
+- Distributing simulation parameters.
+- Sharing configuration values.
+- Sending input data to all processes.
+- Sharing common scientific constants.
+
+* MPI_Scatter, MPI_Gather and MPI_Reduce
+
+These three operations are fundamental to distributed computing.
+
+We will understand them using one example.
+
+** Understanding Scatter
+
+Scatter distributes different portions of an array from the root process to all processes.
+
+Suppose rank 0 holds 8 elements (=[10, 20, 30, 40, 50, 60, 70, 80]=) across 4 processes, so each receives 2 elements:
+
+#+CAPTION: MPI_Scatter: Distributing Distinct Array Chunks From Root (sendcount = 2)
+[[file:image/mpi_10_scatter.png]]
+
+** MPI_Scatter Syntax
+
+#+begin_src C
+MPI_Scatter(
+    const void *sendbuf,
+    int sendcount,
+    MPI_Datatype sendtype,
+    void *recvbuf,
+    int recvcount,
+    MPI_Datatype recvtype,
+    int root,
+    MPI_Comm comm
+);
+#+end_src
+
+Explanation:
+
+| Argument  | Meaning                                     |
+|-----------+---------------------------------------------|
+| sendbuf   | Root's original data array                  |
+| sendcount | Number of elements sent to each process     |
+| sendtype  | Data type of sent elements                  |
+| recvbuf   | Buffer where each process receives its data |
+| recvcount | Number of elements received by each process |
+| recvtype  | Data type of received elements              |
+| root      | Rank that distributes the data              |
+| comm      | Communicator                                |
+
+Important:
+
+sendcount means the number of elements sent to each process, not the total number of elements in the original array.
+
+** Understanding Gather
+
+Gather performs the opposite operation of Scatter.
+
+It collects data from all processes and stores the collected data at the root process.
+
+#+CAPTION: MPI_Gather: Collecting Distributed Chunks Back to Root (recvcount = 2)
+[[file:image/mpi_11_gather.png]]
+
+** MPI_Gather Syntax
+
+#+begin_src C
+MPI_Gather(
+    const void *sendbuf,
+    int sendcount,
+    MPI_Datatype sendtype,
+    void *recvbuf,
+    int recvcount,
+    MPI_Datatype recvtype,
+    int root,
+    MPI_Comm comm
+);
+#+end_src
+
+Explanation:
+
+| Argument  | Meaning                                       |
+|-----------+-----------------------------------------------|
+| sendbuf   | Local data each process sends                 |
+| sendcount | Number of elements sent by each process       |
+| sendtype  | Data type of sent elements                    |
+| recvbuf   | Root's buffer for collecting data             |
+| recvcount | Number of elements received from each process |
+| recvtype  | Data type of received elements                |
+| root      | Rank that collects the data                   |
+| comm      | Communicator                                  |
+
+Important:
+
+recvcount is the number of elements received from each process, not the total number of elements received.
+
+** Understanding Reduce
+
+Reduce combines values from all processes using a specified operation.
+
+For example, four ranks contribute local values (=10, 20, 30, 40=) using =MPI_SUM=, and the combined result (=100=) is stored at Root:
+
+#+CAPTION: MPI_Reduce(MPI_SUM): Global Sum at Root (10 + 20 + 30 + 40 = 100)
+[[file:image/mpi_12_reduce_sum.png]]
+
+** MPI_Reduce Syntax
+
+#+begin_src C
+MPI_Reduce(
+    const void *sendbuf,
+    void *recvbuf,
+    int count,
+    MPI_Datatype datatype,
+    MPI_Op op,
+    int root,
+    MPI_Comm comm
+);
+#+end_src
+
+Explanation:
+
+| Argument | Meaning                                       |
+|----------+-----------------------------------------------|
+| sendbuf  | Local data contributed by each process        |
+| recvbuf  | Buffer where the final result is stored       |
+| count    | Number of elements participating in reduction |
+| datatype | Data type of elements                         |
+| op       | Operation used to combine values              |
+| root     | Rank receiving the final result               |
+| comm     | Communicator                                  |
+
+** Common MPI Reduction Operations
+
+| Operation | Meaning           |
+|-----------+-------------------|
+| MPI_SUM   | Sum of values     |
+| MPI_MAX   | Maximum value     |
+| MPI_MIN   | Minimum value     |
+| MPI_PROD  | Product of values |
+| MPI_LAND  | Logical AND       |
+| MPI_LOR   | Logical OR        |
+| MPI_LXOR  | Logical XOR       |
+| MPI_BAND  | Bitwise AND       |
+| MPI_BOR   | Bitwise OR        |
+| MPI_BXOR  | Bitwise XOR       |
+
+For example:
+
+#+begin_src C
+MPI_Reduce(&local_sum, &global_sum, 1,
+           MPI_INT, MPI_SUM, 0, MPI_COMM_WORLD);
+#+end_src
+
+This means:
+
+- &local_sum: Each process contributes its local sum.
+- &global_sum: Root stores the final sum here.
+- 1: Reduce one integer from each process.
+- MPI_INT: Data type is integer.
+- MPI_SUM: Add all values.
+- 0: Rank 0 receives the result.
+- MPI_COMM_WORLD: Use all processes in the world communicator.
+
+Important:
+
+For an intracommunicator, recvbuf is significant only at the root. Do not use the reduction result on other ranks unless you use MPI_Allreduce or broadcast the result separately.
+
+** Example: Scatter + Local Computation + Gather + Reduce
+
+This program demonstrates four important collective operations together.
+
+Problem:
+
+- Rank 0 creates an array.
+- MPI_Scatter distributes portions of the array.
+- Each process calculates the sum of its local elements.
+- MPI_Gather collects the local sums at rank 0.
+- MPI_Reduce calculates the global sum.
+
+#+begin_src C :tangle code/mpi_scatter_gather_reduce.c
+#include <stdio.h>
+#include <stdlib.h>
+#include <mpi.h>
+
+#define ELEMENTS_PER_PROCESS 100
+
+int main(int argc, char *argv[])
+{
+    int rank, size;
+
+    int *data = NULL;
+    int local_data[ELEMENTS_PER_PROCESS];
+
+    int local_sum = 0;
+    int global_sum = 0;
+
+    int *gathered_sums = NULL;
+
+    MPI_Init(&argc, &argv);
+
+    MPI_Comm_rank(MPI_COMM_WORLD, &rank);
+    MPI_Comm_size(MPI_COMM_WORLD, &size);
+
+    int total_elements = size * ELEMENTS_PER_PROCESS;
+
+    if (rank == 0)
+    {
+        data = malloc(total_elements * sizeof(int));
+        gathered_sums = malloc(size * sizeof(int));
+
+        if (data == NULL || gathered_sums == NULL)
+        {
+            fprintf(stderr, "Memory allocation failed\n");
+            MPI_Abort(MPI_COMM_WORLD, 1);
+        }
+
+        for (int i = 0; i < total_elements; i++)
+            data[i] = i + 1;
+
+        printf("Original array: ");
+
+        for (int i = 0; i < total_elements; i++)
+            printf("%d ", data[i]);
+
+        printf("\n\n");
+    }
+
+    /* Step 1: Distribute data */
+    MPI_Scatter(
+        data,
+        ELEMENTS_PER_PROCESS,
+        MPI_INT,
+        local_data,
+        ELEMENTS_PER_PROCESS,
+        MPI_INT,
+        0,
+        MPI_COMM_WORLD
+    );
+
+    /* Step 2: Local computation */
+    for (int i = 0; i < ELEMENTS_PER_PROCESS; i++)
+        local_sum += local_data[i];
+
+    printf("Rank %d local sum = %d\n", rank, local_sum);
+
+    /* Step 3: Collect local sums */
+    MPI_Gather(
+        &local_sum,
+        1,
+        MPI_INT,
+        gathered_sums,
+        1,
+        MPI_INT,
+        0,
+        MPI_COMM_WORLD
+    );
+
+    /* Step 4: Calculate global sum */
+    MPI_Reduce(
+        &local_sum,
+        &global_sum,
+        1,
+        MPI_INT,
+        MPI_SUM,
+        0,
+        MPI_COMM_WORLD
+    );
+
+    if (rank == 0)
+    {
+        printf("\nLocal sums collected using MPI_Gather:\n");
+
+        for (int i = 0; i < size; i++)
+            printf("Rank %d sum = %d\n", i, gathered_sums[i]);
+
+        printf("\nGlobal sum using MPI_Reduce = %d\n",
+               global_sum);
+
+        free(data);
+        free(gathered_sums);
+    }
+
+    MPI_Finalize();
+
+    return 0;
+}
+#+end_src
+
+Compile:
+
+#+begin_src bash
+mpicc code/mpi_scatter_gather_reduce.c \
+      -o bin/mpi_scatter_gather_reduce
+#+end_src
+
+#+RESULTS:
+
+Run:
+
+#+begin_src bash
+sbatch script.sh ./bin/mpi_scatter_gather_reduce 10
+#+end_src
+
+#+RESULTS:
+: Submitted batch job 188976
+
+** Understanding the Execution
+
+For four processes, Root scatters =[1..16]=, each rank sums 4 values (=10, 26, 42, 58=), =MPI_Gather= collects the array, and =MPI_Reduce= combines the global sum (=136=):
+
+| Process | Local Data | Local Sum |
+|---------+------------+-----------|
+| Rank 0 | 1, 2, 3, 4 | 10 |
+| Rank 1 | 5, 6, 7, 8 | 26 |
+| Rank 2 | 9, 10, 11, 12 | 42 |
+| Rank 3 | 13, 14, 15, 16 | 58 |
+
+#+CAPTION: Worked 4-Step Pipeline: Scatter [1..16] -> Local Sums -> Gather & Reduce
+[[file:image/mpi_13_scatter_gather_reduce_flow.png]]
+
+** Important Difference Between Gather and Reduce
+
+MPI_Gather collects individual values into an array at Root, whereas MPI_Reduce combines them with an operator into a single aggregated value:
+
+| Process | Local Value |
+|---------+-------------|
+| Rank 0 | 10 |
+| Rank 1 | 20 |
+| Rank 2 | 30 |
+| Rank 3 | 40 |
+
+#+CAPTION: Key Difference: MPI_Gather ([10, 20, 30, 40]) vs. MPI_Reduce (100)
+[[file:image/mpi_14_gather_vs_reduce.png]]
+
+Use Gather when you need individual results.
+
+Use Reduce when you need an aggregated result.
+
+* MPI Datatypes
+
+MPI uses predefined datatypes to describe the data being communicated.
+
+| C datatype         | MPI datatype           |
+|--------------------+------------------------|
+| char               | MPI_CHAR               |
+| int                | MPI_INT                |
+| float              | MPI_FLOAT              |
+| double             | MPI_DOUBLE             |
+| long               | MPI_LONG               |
+| long long          | MPI_LONG_LONG          |
+| unsigned int       | MPI_UNSIGNED           |
+| unsigned long long | MPI_UNSIGNED_LONG_LONG |
+
+Example:
+
+#+begin_src C
+int a = 10;
+float b = 10.5f;
+double c = 20.5;
+
+MPI_Send(&a, 1, MPI_INT, 1, 0, MPI_COMM_WORLD);
+MPI_Send(&b, 1, MPI_FLOAT, 1, 1, MPI_COMM_WORLD);
+MPI_Send(&c, 1, MPI_DOUBLE, 1, 2, MPI_COMM_WORLD);
+#+end_src
+
+The datatype used by sender and receiver must describe compatible data.
+
+* MPI Timing and Performance Measurement
+
+** Why Measure MPI Execution Time?
+
+We use timing to understand how much time an MPI application takes.
+
+MPI provides MPI_Wtime() to measure elapsed wall-clock time.
+
+Syntax:
+
+#+begin_src C
+double MPI_Wtime(void);
+#+end_src
+
+It returns the current elapsed wall-clock time in seconds.
+
+** Example: Measure MPI Execution Time
+
+#+begin_src C :tangle code/mpi_timing.c
+#include <stdio.h>
+#include <mpi.h>
+
+int main(int argc, char *argv[])
+{
+    int rank, size;
+
+    double start, end;
+    double local_time, max_time;
+
+    MPI_Init(&argc, &argv);
+
+    MPI_Comm_rank(MPI_COMM_WORLD, &rank);
+    MPI_Comm_size(MPI_COMM_WORLD, &size);
+
+    MPI_Barrier(MPI_COMM_WORLD);
+
+    start = MPI_Wtime();
+
+    long long sum = 0;
+
+    for (long long i = 0; i < 100000000; i++)
+        sum += i;
+
+    end = MPI_Wtime();
+
+    local_time = end - start;
+
+    MPI_Reduce(
+        &local_time,
+        &max_time,
+        1,
+        MPI_DOUBLE,
+        MPI_MAX,
+        0,
+        MPI_COMM_WORLD
+    );
+
+    if (rank == 0)
+    {
+        printf("Processes: %d\n", size);
+        printf("Maximum process execution time: %f seconds\n",
+               max_time);
+    }
+
+    MPI_Finalize();
+
+    return 0;
+}
+#+end_src
+
+Why MPI_MAX?
+
+The parallel section is not complete until the slowest participating process finishes.
+
+Taking the maximum local elapsed time gives a useful measure of the overall parallel phase.
+
+#+CAPTION: Measuring Parallel MPI Wall-Clock Time Using MPI_Barrier, MPI_Wtime & MPI_MAX
+[[file:image/mpi_20_timing_wtime_max.png]]
+
+** Important Timing Considerations
+
+- Use MPI_Barrier when you intentionally need processes to begin a measured phase together.
+- Measure wall-clock time rather than CPU time when evaluating application speed.
+- Repeat measurements to reduce the effect of system noise.
+- Compare results using the same problem size and resource allocation.
+- Communication time can become a major part of total execution time.
+
+* Deadlock in MPI
+
+** What is Deadlock?
+
+Deadlock occurs when processes wait indefinitely for one another and no process can continue.
+
+Example:
+
+#+begin_src C
+/* Process 0 */
+MPI_Recv(&data, 1, MPI_INT, 1, 0,
+         MPI_COMM_WORLD, MPI_STATUS_IGNORE);
+
+MPI_Send(&data, 1, MPI_INT, 1, 0, MPI_COMM_WORLD);
+
+/* Process 1 */
+MPI_Recv(&data, 1, MPI_INT, 0, 0,
+         MPI_COMM_WORLD, MPI_STATUS_IGNORE);
+
+MPI_Send(&data, 1, MPI_INT, 0, 0, MPI_COMM_WORLD);
+#+end_src
+
+Both processes are waiting to receive before either sends.
+
+Therefore, neither process can continue.
+
+#+CAPTION: Circular Wait Deadlock in MPI vs. Safe Communication Solutions
+[[file:image/mpi_22_deadlock_cycle.png]]
+
+** How to Avoid Deadlocks?
+
+- Ensure send and receive operations are correctly matched.
+- Use MPI_Sendrecv for safe pairwise exchanges.
+- Use non-blocking communication when appropriate.
+- Avoid inconsistent communication ordering.
+- Make sure every collective operation is called by all participating processes in a compatible order.
+
+* MPI Matrix Computation
+
+** Why Matrix Computation?
+
+Matrix operations are common in scientific computing.
+
+For a large matrix, one process may take a long time to complete all calculations.
+
+MPI allows us to divide matrix rows among processes.
+
+Example:
+
+#+CAPTION: Parallel Matrix-Vector Multiplication Using Scatter, Broadcast & Gather
+[[file:image/mpi_24_matrix_vector_mpi.png]]
+
+Each process computes its assigned rows.
+
+** Example: Parallel Matrix-Vector Multiplication
+
+Problem:
+
+Calculate:
+
+C = A * B
+
+where A is a 4x4 matrix and B is a vector of length 4.
+
+We will use:
+
+- MPI_Scatter to distribute rows of matrix A.
+- MPI_Bcast to distribute vector B.
+- Local computation to calculate partial results.
+- MPI_Gather to collect the output vector.
+
+#+begin_src C :tangle code/mpi_matrix_vector.c
+#include <stdio.h>
+#include <stdlib.h>
+#include <mpi.h>
+
+#define N 100
+
+int main(int argc, char *argv[])
+{
+    int rank, size;
+
+    int A[N][N];
+    int B[N];
+    int C[N];
+
+    int rows_per_process;
+    int *local_A;
+    int *local_C;
+
+    MPI_Init(&argc, &argv);
+
+    MPI_Comm_rank(MPI_COMM_WORLD, &rank);
+    MPI_Comm_size(MPI_COMM_WORLD, &size);
+
+    if (N % size != 0)
+    {
+        if (rank == 0)
+            printf("N must be divisible by process count.\n");
+
+        MPI_Finalize();
+        return 0;
+    }
+
+    rows_per_process = N / size;
+
+    local_A = malloc(rows_per_process * N * sizeof(int));
+    local_C = malloc(rows_per_process * sizeof(int));
+
+    if (local_A == NULL || local_C == NULL)
+        MPI_Abort(MPI_COMM_WORLD, 1);
+
+    if (rank == 0)
+    {
+        int value = 1;
+
+        for (int i = 0; i < N; i++)
+        {
+            B[i] = i + 1;
+
+            for (int j = 0; j < N; j++)
+                A[i][j] = value++;
+        }
+
+        printf("Matrix A:\n");
+
+        for (int i = 0; i < N; i++)
+        {
+            for (int j = 0; j < N; j++)
+                printf("%d ", A[i][j]);
+
+            printf("\n");
+        }
+    }
+
+    /* Distribute matrix rows */
+    MPI_Scatter(
+        A,
+        rows_per_process * N,
+        MPI_INT,
+        local_A,
+        rows_per_process * N,
+        MPI_INT,
+        0,
+        MPI_COMM_WORLD
+    );
+
+    /* Distribute vector to all processes */
+    MPI_Bcast(
+        B,
+        N,
+        MPI_INT,
+        0,
+        MPI_COMM_WORLD
+    );
+
+    /* Local matrix-vector multiplication */
+    for (int i = 0; i < rows_per_process; i++)
+    {
+        local_C[i] = 0;
+
+        for (int j = 0; j < N; j++)
+            local_C[i] += local_A[i * N + j] * B[j];
+    }
+
+    /* Collect partial results */
+    MPI_Gather(
+        local_C,
+        rows_per_process,
+        MPI_INT,
+        C,
+        rows_per_process,
+        MPI_INT,
+        0,
+        MPI_COMM_WORLD
+    );
+
+    if (rank == 0)
+    {
+        printf("\nResult vector:\n");
+
+        for (int i = 0; i < N; i++)
+            printf("%d ", C[i]);
+
+        printf("\n");
+    }
+
+    free(local_A);
+    free(local_C);
+
+    MPI_Finalize();
+
+    return 0;
+}
+#+end_src
+
+Compile:
+
+#+begin_src bash
+mpicc code/mpi_matrix_vector.c -o bin/mpi_matrix_vector
+#+end_src
+
+#+RESULTS:
+
+Run:
+
+#+begin_src bash
+sbatch script.sh ./bin/mpi_matrix_vector 10
+#+end_src
+
+#+RESULTS:
+: Submitted batch job 188977
+
+** Execution Flow
+
+1. Rank 0 initializes the matrix and vector.
+2. MPI_Scatter distributes matrix rows.
+3. MPI_Bcast sends the complete vector to all processes.
+4. Each process calculates its assigned rows.
+5. MPI_Gather collects the partial results.
+6. Rank 0 prints the final vector.
+
+This example assumes the number of matrix rows is evenly divisible by the number of MPI processes.
+
+* Matrix Multiplication
+** Serial
+#+begin_src C :tangle code/serial_mm.c
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
+
+#define N 2000
+
+int main()
+{
+    double *A = malloc(N * N * sizeof(double));
+    double *B = malloc(N * N * sizeof(double));
+    double *C = calloc(N * N, sizeof(double));
+
+    if (!A || !B || !C) {
+        printf("Memory allocation failed\n");
+        return 1;
+    }
+
+    // Initialize matrices
+    for (int i = 0; i < N * N; i++) {
+        A[i] = 1.0;
+        B[i] = 2.0;
+    }
+
+    clock_t start = clock();
+
+    // Serial matrix multiplication
+    for (int i = 0; i < N; i++) {
+        for (int k = 0; k < N; k++) {
+            double temp = A[i * N + k];
+
+            for (int j = 0; j < N; j++) {
+                C[i * N + j] += temp * B[k * N + j];
+            }
+        }
+    }
+
+    clock_t end = clock();
+
+    double elapsed = (double)(end - start) / CLOCKS_PER_SEC;
+
+    printf("Serial Matrix Multiplication\n");
+    printf("Matrix Size: %d x %d\n", N, N);
+    printf("Execution Time: %.4f seconds\n", elapsed);
+    printf("C[0][0] = %.2f\n", C[0]);
+
+    free(A);
+    free(B);
+    free(C);
+
+    return 0;
+}
+
+#+end_src
+
+#+begin_src bash
+gcc code/serial_mm.c -o bin/serial_mm
+#+end_src
+
+#+RESULTS:
+
+#+begin_src bash
+sbatch script_serial.sh ./bin/serial_mm
+#+end_src
+
+#+RESULTS:
+: Submitted batch job 188982
+
+** Parallel
+#+begin_src C :tangle code/parallel_mm.c
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <mpi.h>
+
+#define N 2000
+
+int main(int argc, char *argv[])
+{
+    int rank, size;
+
+    MPI_Init(&argc, &argv);
+    MPI_Comm_rank(MPI_COMM_WORLD, &rank);
+    MPI_Comm_size(MPI_COMM_WORLD, &size);
+
+    // Calculate rows assigned to each process
+    int *sendcounts = malloc(size * sizeof(int));
+    int *displs = malloc(size * sizeof(int));
+
+    int *recvcounts = malloc(size * sizeof(int));
+    int *rdispls = malloc(size * sizeof(int));
+
+    int base = N / size;
+    int remainder = N % size;
+
+    int offset = 0;
+
+    for (int p = 0; p < size; p++) {
+        int rows = base + (p < remainder ? 1 : 0);
+
+        sendcounts[p] = rows * N;
+        displs[p] = offset * N;
+
+        recvcounts[p] = rows * N;
+        rdispls[p] = offset * N;
+
+        offset += rows;
+    }
+
+    int local_rows = base + (rank < remainder ? 1 : 0);
+
+    // Allocate local matrices
+    double *local_A = malloc(local_rows * N * sizeof(double));
+    double *B = malloc(N * N * sizeof(double));
+    double *local_C = calloc(local_rows * N, sizeof(double));
+
+    double *A = NULL;
+    double *C = NULL;
+
+    if (rank == 0) {
+        A = malloc(N * N * sizeof(double));
+        C = malloc(N * N * sizeof(double));
+
+        // Initialize matrices
+        for (int i = 0; i < N * N; i++) {
+            A[i] = 1.0;
+            B[i] = 2.0;
+        }
+    }
+
+    // Distribute matrix A among processes
+    MPI_Scatterv(
+        A, sendcounts, displs, MPI_DOUBLE,
+        local_A, local_rows * N, MPI_DOUBLE,
+        0, MPI_COMM_WORLD
+    );
+
+    // Broadcast complete matrix B to all processes
+    MPI_Bcast(
+        B, N * N, MPI_DOUBLE,
+        0, MPI_COMM_WORLD
+    );
+
+    MPI_Barrier(MPI_COMM_WORLD);
+    double start = MPI_Wtime();
+
+    // Local matrix multiplication
+    for (int i = 0; i < local_rows; i++) {
+        for (int k = 0; k < N; k++) {
+            double temp = local_A[i * N + k];
+
+            for (int j = 0; j < N; j++) {
+                local_C[i * N + j] +=
+                    temp * B[k * N + j];
+            }
+        }
+    }
+
+    // Gather result from all processes
+    MPI_Gatherv(
+        local_C, local_rows * N, MPI_DOUBLE,
+        C, recvcounts, rdispls, MPI_DOUBLE,
+        0, MPI_COMM_WORLD
+    );
+
+    double local_time = MPI_Wtime() - start;
+    double max_time;
+
+    // Find maximum execution time across processes
+    MPI_Reduce(
+        &local_time, &max_time, 1, MPI_DOUBLE,
+        MPI_MAX, 0, MPI_COMM_WORLD
+    );
+
+    if (rank == 0) {
+        printf("\nMPI Matrix Multiplication\n");
+        printf("Matrix Size: %d x %d\n", N, N);
+        printf("Number of Processes: %d\n", size);
+        printf("Execution Time: %.4f seconds\n", max_time);
+        printf("C[0][0] = %.2f\n", C[0]);
+    }
+
+    free(local_A);
+    free(B);
+    free(local_C);
+    free(sendcounts);
+    free(displs);
+    free(recvcounts);
+    free(rdispls);
+
+    if (rank == 0) {
+        free(A);
+        free(C);
+    }
+
+    MPI_Finalize();
+
+    return 0;
+}
+
+#+end_src
+
+#+begin_src bash
+mpicc code/parallel_mm.c -o bin/parallel_mm
+#+end_src
+
+#+RESULTS:
+
+#+begin_src bash
+sbatch script.sh ./bin/parallel_mm 10
+#+end_src
+
+#+RESULTS:
+: Submitted batch job 188979
+
+* MPI Performance and Scalability
+
+** Speedup & Efficiency (Formulas + Worked Numerical Example)
+
+- Speedup =S(p)= compares serial time =T(1)= against parallel time =T(p)= across =p= processes.
+- Efficiency =E(p)= measures how effectively the =p= processes are utilized (worked numbers below: =T(1) = 100 s=, =T(4) = 30 s=, =S(4) = 3.33x=, =E(4) = 83.25%=).
+
+#+CAPTION: MPI Speedup S(p) and Efficiency E(p) Formulas with Worked Numerical Calculation
+[[file:image/mpi_25_speedup_efficiency_numerical.png]]
+
+** What Affects MPI Performance?
+
+- Communication overhead.
+- Network bandwidth.
+- Message latency.
+- Load imbalance.
+- Data distribution.
+- Synchronization overhead.
+- Memory bandwidth.
+- Number of processes.
+- Problem size.
+
+Important:
+
+Increasing the number of processes does not guarantee better performance.
+
+For small problems, communication overhead can be greater than the time saved through parallel computation.
+
+#+CAPTION: MPI Scalability Trade-Off: Computation Savings vs. Communication Overhead
+[[file:image/mpi_26_comm_overhead.png]]
+
+* Running MPI Applications on an HPC Cluster
+
+** MPI Compiler
+
+MPI applications are normally compiled using the MPI compiler wrapper.
+
+Common commands:
+
+#+begin_src bash
+mpicc program.c -o program
+mpicxx program.cpp -o program
+mpifort program.f90 -o program
+#+end_src
+
+For C programs, use mpicc.
+
+The compiler wrapper supplies the necessary MPI include paths and libraries.
+
+** Running MPI Programs
+
+Using mpirun:
+
+#+begin_src bash
+mpirun -np 4 ./program
+#+end_src
+
+Using mpiexec:
+
+#+begin_src bash
+mpiexec -n 4 ./program
+#+end_src
+
+** MPI with SLURM
+
+When using SLURM, the number of MPI processes is generally controlled by the requested tasks.
+
+Example:
+
+#+begin_src bash
+#SBATCH --nodes=2
+#SBATCH --ntasks=8
+#SBATCH --ntasks-per-node=4
+#+end_src
+
+This requests:
+
+- Two compute nodes.
+- Eight MPI tasks in total.
+- Four tasks per node.
+
+A basic SLURM launch command may be:
+
+#+begin_src bash
+srun ./bin/mpi_hello
+#+end_src
+
+The appropriate launch method depends on the MPI implementation and its integration with SLURM.
+
+* Hybrid Parallel Programming - MPI + OpenMP
+
+** What is Hybrid Parallel Programming?
+
+Hybrid parallel programming combines two parallel programming models:
+
+- MPI for communication between processes.
+- OpenMP for multithreading within a process.
+
+MPI is commonly used to distribute work across multiple nodes.
+
+OpenMP is commonly used to utilize multiple CPU cores within a node.
+
+** Why Do We Need Hybrid Programming?
+
+Consider an HPC cluster with four compute nodes.
+
+Each node has 32 CPU cores.
+
+We want to utilize all four nodes.
+
+Approach 1: MPI only
+
+We can launch 32 MPI processes per node.
+
+Total MPI processes:
+
+4 x 32 = 128 processes.
+
+Every process has its own address space and may require communication with other processes.
+
+Approach 2: Hybrid MPI + OpenMP
+
+We can launch four MPI processes per node and eight OpenMP threads per process.
+
+Total processes:
+
+4 nodes x 4 MPI processes = 16 MPI processes.
+
+Total threads:
+
+16 MPI processes x 8 OpenMP threads = 128 threads.
+
+#+CAPTION: 4-Node Hybrid Cluster: 16 MPI Ranks x 8 OpenMP Threads = 128 Threads
+[[file:image/mpi_27_hybrid_4nodes_architecture.png]]
+
+Each MPI process creates its own group of OpenMP threads.
+
+** MPI vs OpenMP in Hybrid Programming
+
+| MPI | OpenMP |
+|-----+---------|
+| Process-based parallelism | Thread-based parallelism |
+| Distributed memory | Shared memory |
+| Communication through messages | Communication through shared variables |
+| Used across nodes | Commonly used within a node |
+| MPI_Send, MPI_Recv, MPI_Reduce | omp parallel, omp for, reduction |
+
+** Hybrid Execution Model
+
+#+CAPTION: Hybrid Execution Model: Multiple Nodes Running MPI Processes + OpenMP Threads
+[[file:image/mpi_28_hybrid_execution_model.png]]
+
+** Hybrid MPI + OpenMP Example
+
+Problem:
+
+Calculate the sum of integers from 1 to N using multiple MPI processes and OpenMP threads.
+
+Approach:
+
+1. MPI divides the overall range among processes.
+2. Each process calculates its local sum.
+3. OpenMP threads share the local computation.
+4. OpenMP reduction combines the thread-local sums.
+5. MPI_Reduce combines the process-local sums.
+6. Rank 0 prints the final global sum.
+
+#+begin_src C :tangle code/hybrid_mpi_openmp.c
+#include <stdio.h>
+#include <mpi.h>
+#include <omp.h>
+
+#define N 1000000
+
+int main(int argc, char *argv[])
+{
+    int rank, size;
+    int provided;
+
+    long long local_sum = 0;
+    long long global_sum = 0;
+
+    MPI_Init_thread(
+        &argc,
+        &argv,
+        MPI_THREAD_FUNNELED,
+        &provided
+    );
+
+    if (provided < MPI_THREAD_FUNNELED)
+    {
+        fprintf(stderr, "Required MPI thread support unavailable.\n");
+        MPI_Abort(MPI_COMM_WORLD, 1);
+    }
+
+    MPI_Comm_rank(MPI_COMM_WORLD, &rank);
+    MPI_Comm_size(MPI_COMM_WORLD, &size);
+
+    if (N % size != 0)
+    {
+        if (rank == 0)
+            printf("N must be divisible by the number of MPI processes.\n");
+
+        MPI_Finalize();
+        return 0;
+    }
+
+    long long elements_per_process = N / size;
+
+    long long start = rank * elements_per_process + 1;
+    long long end = start + elements_per_process - 1;
+
+    /*
+       Each MPI process performs its own OpenMP computation.
+       Only the main thread will make MPI calls.
+    */
+
+    #pragma omp parallel for reduction(+:local_sum)
+    for (long long i = start; i <= end; i++)
+    {
+        local_sum += i;
+    }
+
+    printf("Rank %d local sum = %lld\n", rank, local_sum);
+
+    /*
+       Combine the local sums from all MPI processes.
+    */
+
+    MPI_Reduce(
+        &local_sum,
+        &global_sum,
+        1,
+        MPI_LONG_LONG,
+        MPI_SUM,
+        0,
+        MPI_COMM_WORLD
+    );
+
+    if (rank == 0)
+    {
+        printf("\nTotal sum = %lld\n", global_sum);
+    }
+
+    MPI_Finalize();
+
+    return 0;
+}
+#+end_src
+
+** Compilation
+
+Both MPI and OpenMP must be enabled during compilation.
+
+#+begin_src bash
+mpicc -fopenmp code/hybrid_mpi_openmp.c \
+      -o bin/hybrid_mpi_openmp
+#+end_src
+
+Run:
+
+#+begin_src bash
+export OMP_NUM_THREADS=4
+
+mpirun -np 4 bin/hybrid_mpi_openmp
+#+end_src
+
+This launches four MPI processes, each using four OpenMP threads.
+
+Total requested threads:
+
+4 MPI processes x 4 OpenMP threads = 16 threads.
+
+** Understanding the Hybrid Code
+
+1. MPI_Init_thread()
+
+Initializes MPI with the requested thread support.
+
+2. MPI_Comm_rank() and MPI_Comm_size()
+
+Each process discovers its rank and the total number of processes.
+
+3. Domain decomposition
+
+Each process receives a separate range of integers.
+
+For example, with four MPI processes and N = 1000000:
+
+| Rank | Assigned Range |
+|------+----------------|
+| 0 | 1 - 250000 |
+| 1 | 250001 - 500000 |
+| 2 | 500001 - 750000 |
+| 3 | 750001 - 1000000 |
+
+4. OpenMP parallel for
+
+#+begin_src C
+#pragma omp parallel for reduction(+:local_sum)
+#+end_src
+
+OpenMP divides the local loop iterations among threads.
+
+The reduction combines the thread-local sums into local_sum.
+
+5. MPI_Reduce
+
+#+begin_src C
+MPI_Reduce(
+    &local_sum,
+    &global_sum,
+    1,
+    MPI_LONG_LONG,
+    MPI_SUM,
+    0,
+    MPI_COMM_WORLD
+);
+#+end_src
+
+MPI combines the local results from all processes.
+
+6. Final output
+
+Only rank 0 prints the global result.
+
+** Hybrid SLURM Example
+
+A generic SLURM script for a hybrid MPI + OpenMP program:
+
+#+begin_src bash :tangle script_hybrid.slurm
+#!/bin/bash
+
+#SBATCH --job-name=hybrid_mpi_omp
+#SBATCH --nodes=2
+#SBATCH --ntasks-per-node=4
+#SBATCH --cpus-per-task=8
+#SBATCH --time=00:20:00
+#SBATCH --output=logs/hybrid_%j.out
+#SBATCH --error=logs/hybrid_%j.err
+
+# Load the required compiler and MPI modules.
+module load gcc
+module load openmpi
+
+# Set the number of OpenMP threads per MPI process.
+export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK
+
+# Bind threads to CPU cores.
+export OMP_PLACES=cores
+export OMP_PROC_BIND=close
+
+# Run the hybrid application.
+srun ./bin/hybrid_mpi_openmp
+#+end_src
+
+This example requests:
+
+- 2 nodes.
+- 4 MPI processes per node.
+- 8 OpenMP threads per process.
+- 8 CPU cores per MPI process.
+
+- Total MPI processes = =2 x 4 = 8=
+- Total OpenMP threads = =8 x 8 = 64=
+
+#+CAPTION: Hybrid Range Split (N = 1,000,000) and SLURM Allocation Math (8 Processes, 64 Threads)
+[[file:image/mpi_29_hybrid_sum_and_slurm.png]]
+
+The actual module names, scheduler settings, binding options, and MPI launch configuration must be adjusted for the target cluster.
+
+** When Should We Use Hybrid Programming?
+
+Use MPI + OpenMP when:
+
+- The application runs across multiple compute nodes.
+- Each node contains many CPU cores.
+- You want distributed-memory parallelism between nodes.
+- You want shared-memory parallelism within each node.
+- The application can benefit from both communication and multithreading.
+
+* Common MPI Mistakes
+
+| Mistake                 | Explanation                                          |
+|-------------------------+------------------------------------------------------|
+| Forgetting MPI_Init     | MPI is used before initialization                    |
+| Forgetting MPI_Finalize | MPI environment is not properly terminated           |
+| Incorrect rank          | A message is sent to the wrong process               |
+| Incorrect count         | Sender and receiver data sizes do not match          |
+| Incorrect datatype      | Communication data types are incompatible            |
+| Incorrect tag           | Send and receive operations do not match             |
+| Missing collective call | Processes execute incompatible collective operations |
+| Incorrect root          | Different processes use inconsistent root arguments  |
+| Invalid buffer          | Buffer is not large enough for received data         |
+| Deadlock                | Processes wait indefinitely                          |
+| Too many processes      | Resource oversubscription reduces performance        |
+
+* MPI Functions
+
+** Point-to-Point Communication
+
+| Function     | Purpose                              |
+|--------------+--------------------------------------|
+| MPI_Send     | Blocking send                        |
+| MPI_Recv     | Blocking receive                     |
+| MPI_Sendrecv | Send and receive together            |
+| MPI_Isend    | Non-blocking send                    |
+| MPI_Irecv    | Non-blocking receive                 |
+| MPI_Wait     | Wait for communication completion    |
+| MPI_Waitall  | Wait for multiple requests           |
+| MPI_Test     | Test whether a request has completed |
+
+** Collective Communication
+
+| Function      | Purpose                                      |
+|---------------+----------------------------------------------|
+| MPI_Bcast     | Broadcast                                    |
+| MPI_Scatter   | Distribute equal-sized data blocks           |
+| MPI_Scatterv  | Distribute variable-sized data blocks        |
+| MPI_Gather    | Collect equal-sized data blocks              |
+| MPI_Gatherv   | Collect variable-sized data blocks           |
+| MPI_Reduce    | Combine values at root                       |
+| MPI_Allreduce | Combine values at every process              |
+| MPI_Allgather | Collect and distribute data to all processes |
+| MPI_Barrier   | Synchronize processes                        |
+
+** Performance and Communicators
+
+| Function       | Purpose                      |
+|----------------+------------------------------|
+| MPI_Wtime      | Wall-clock timer             |
+
+* Practical Exercises
+
+** Exercise 1: MPI Hello World
+
+Write an MPI program that:
+
+- Launches four processes.
+- Gets each process rank.
+- Prints the rank and total number of processes.
+
+** Exercise 2: Point-to-Point Communication
+
+Write an MPI program where:
+
+- Rank 0 sends two integers to rank 1.
+- Rank 1 receives both integers.
+- Rank 1 calculates their sum and prints the result.
+
+** Exercise 3: Broadcast
+
+Write an MPI program where:
+
+- Rank 0 initializes an integer.
+- Rank 0 broadcasts the integer to all processes.
+- Every process prints the received value.
+
+** Exercise 4: Scatter and Gather
+
+Write an MPI program where:
+
+- Rank 0 initializes an array of 16 integers.
+- Distribute the array among four processes using MPI_Scatter.
+- Each process doubles its local values.
+- Collect the modified data using MPI_Gather.
+- Rank 0 prints the final array.
+
+** Exercise 5: MPI_Reduce
+
+Write an MPI program where:
+
+- Every process calculates a local sum.
+- MPI_Reduce combines all local sums.
+- Rank 0 prints the global sum.
+
+** Exercise 6: MPI_Allreduce
+
+Modify Exercise 5 so that every process receives the global sum.
+
+** Exercise 7: Matrix-Vector Multiplication
+
+Write an MPI program to:
+
+- Initialize a matrix and vector at rank 0.
+- Distribute matrix rows using MPI_Scatter.
+- Broadcast the vector using MPI_Bcast.
+- Calculate partial results.
+- Collect results using MPI_Gather.
+
+** Exercise 8: Hybrid MPI + OpenMP
+
+Write a hybrid program that:
+
+- Uses MPI to distribute a large array among processes.
+- Uses OpenMP to calculate the local sum.
+- Uses MPI_Reduce to calculate the global sum.
+
+* References and Further Reading
+
+- MPI Forum: https://www.mpi-forum.org/
+- MPI Standard: https://www.mpi-forum.org/docs/
+- MPICH: https://www.mpich.org/
+- Open MPI: https://www.open-mpi.org/
+- HPCAP lecture repository: https://github.com/CISSSCO/hpcap

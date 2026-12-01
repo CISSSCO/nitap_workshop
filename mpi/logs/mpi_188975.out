@@ -1,0 +1,47 @@
+==========================================
+SLURM_CLUSTER_NAME = paramrudra
+SLURM_ARRAY_JOB_ID = 
+SLURM_ARRAY_TASK_ID = 
+SLURM_ARRAY_TASK_COUNT = 
+SLURM_ARRAY_TASK_MAX = 
+SLURM_ARRAY_TASK_MIN = 
+SLURM_JOB_ACCOUNT = cdac
+SLURM_JOB_ID = 188975
+SLURM_JOB_NAME = mpi
+SLURM_JOB_NODELIST = rdcn[01-10]
+SLURM_JOB_USER = appsupport
+SLURM_JOB_UID = 55019
+SLURM_JOB_PARTITION = cpu
+SLURM_TASK_PID = 1582940
+SLURM_SUBMIT_DIR = /home/appsupport/rAbhishek/mpi
+SLURM_CPUS_ON_NODE = 40
+SLURM_NTASKS = 400
+SLURM_TASK_PID = 1582940
+==========================================
+Rank 9 local sum = 154
+Original array: 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 
+
+Rank 0 local sum = 10
+Rank 1 local sum = 26
+Rank 2 local sum = 42
+Rank 3 local sum = 58
+Rank 4 local sum = 74
+Rank 5 local sum = 90
+Rank 6 local sum = 106
+Rank 7 local sum = 122
+Rank 8 local sum = 138
+
+Local sums collected using MPI_Gather:
+Rank 0 sum = 10
+Rank 1 sum = 26
+Rank 2 sum = 42
+Rank 3 sum = 58
+Rank 4 sum = 74
+Rank 5 sum = 90
+Rank 6 sum = 106
+Rank 7 sum = 122
+Rank 8 sum = 138
+Rank 9 sum = 154
+
+Global sum using MPI_Reduce = 820
+Job completed successfully.
